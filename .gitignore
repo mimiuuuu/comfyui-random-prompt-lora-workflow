@@ -1,0 +1,14 @@
+# 禁止上传大模型与 LoRA 权重文件
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.bin
+*.onnx
+
+# 忽略系统与 ComfyUI 临时缓存
+.DS_Store
+Thumbs.db
+__pycache__/
+temp/
+output/
