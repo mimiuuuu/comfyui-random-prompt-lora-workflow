@@ -1,14 +1,26 @@
-# 禁止上传大模型与 LoRA 权重文件
+# 禁止上传大模型、LoRA 与超分权重文件
 *.safetensors
+*.gguf
 *.ckpt
 *.pt
 *.pth
 *.bin
 *.onnx
 
-# 忽略系统与 ComfyUI 临时缓存
+# 忽略 ComfyUI 临时文件、输出与输入目录
+output/
+temp/
+input/
+
+# 忽略外部大型 Danbooru 词库（防止误传数十 MB 词库文件）
+custom_nodes/ComfyUI-AnimaChouka/lists/*.txt
+
+# Python / 前端 / 系统缓存
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+node_modules/
+*.tmp
 .DS_Store
 Thumbs.db
-__pycache__/
-temp/
-output/
