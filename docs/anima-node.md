@@ -106,7 +106,7 @@ random / portrait / scenery / poster
 | `scenery` | 极远景 / 环境叙事 / 航拍小人 | 横屏池：`1344×768` / `1216×832` / `1536×640` / `1344×832` |
 | `poster` | 大留白 / 居中海报视觉 | 竖屏池：`832×1216` / `768×1344` / `896×1152` / `1024×1024` |
 | `portrait` | 半身 / 特写 / 肖像 / 七分身 | 通用池 `SIZE_POOL`（含 `1024²`、`2:3`、`3:4`、`768×1344` 等横竖 7 档） |
-| `random` | 随机抽取 `portrait / scenery / poster` 之一 | 通用池 `SIZE_POOL` |
+| `random` | 随机抽取 `portrait / poster` 之一（不再抽 `scenery`，避免角色被压成远景小点） | 通用池 `SIZE_POOL` |
 
 ### 3. `pose_mode`（5 项）
 
@@ -126,6 +126,7 @@ anime_cel / painterly / watercolor / retro90s / minimal / dark_drama / ink_wash
 - **`custom`**：使用你在 `style` 参数里手写的长文描述；
 - **`random`**：在 7 种扩展画风池（`anime_cel` / `painterly` / `watercolor` / `retro90s` / `minimal` / `dark_drama` / `ink_wash`）里随机抽一种（不包含 `multi_tone*`）；
 - **`random_multi`**：专门在 `multi_tone` / `multi_tone_warm` / `multi_tone_cool` 三个多色调变体里随机；
+- **`multi_tone` / `multi_tone_warm` / `multi_tone_cool`**：同一套多色调模板的三个变体，其中 warm / cool 会额外注入暖色 / 冷色阴影与高光（`warm-tinted shadow colors, warm highlights` / `cool-tinted shadow colors, cool highlights`），不再是逐字节相同的三份文本；
 - **其他具体项**：直接套用对应的内置画风模板（此时会忽略 `style` 文本框内容）。
 
 ### 5. `tone_mode`（5 项）
@@ -135,6 +136,9 @@ random / muted / warm / cool / natural
 ```
 
 色调与画风**独立解耦**：`random` 会在冷调、暖调、低饱和柔和与自然色调之间自由搭配。
+
+- 色调池**只描述整体调色板**，不含光照 / 时间词（时间与天气由 `TIME_POOL` / `WEATHER_POOL` 单独控制），避免出现「正午 + 冷月光」这类自相矛盾；
+- `_conflict()` 会额外拦截所有 `*_theme` 主题色 tag，因此 `tone_mode` 是改变整体配色的唯一开关。
 
 ---
 
@@ -155,8 +159,8 @@ random / muted / warm / cool / natural
 开启 `whitelist_categories = True` 后，节点从 `taglists-general.txt` 随机抽取一行，最多尝试 30 次直到满足 `len(cand) >= max(3, min_tags)`：
 
 - **只放行 23 个安全分类**：包含服饰配饰（`clothes_and_accessories`）、背景物件（`background_objects`）、动作姿势、表情情绪、单/双手持有物品、物理地点、光照 VFX 与机位构图等。
-- **剔除危险分类**：例如主动移除 `artstyle_technique`，避免突然抽到 `chibi` / `oekaki` 导致画风失控；黑名单 `BLACKLIST` 同时过滤多人词（`multiple_girls`、`2girls`）、`monochrome`、`pointy_ears` / `elf_ears`、断手词（`disembodied_hand`）以及会被视角池接管的镜头词。
-- **`_conflict()` 防跑脸过滤**：自动丢弃任何以 `_hair` / `_eyes` 结尾的 tag、含括号的角色来源词、`*_background` 词与肤色词（如 `pale_skin`、`dark_skin`），保护 `identity` 永远不被随机词污染。
+- **剔除危险分类**：例如主动移除 `artstyle_technique`，避免突然抽到 `chibi` / `oekaki` 导致画风失控；黑名单 `BLACKLIST` 同时过滤多人词（`multiple_girls`、`2girls`）、`monochrome`、`pointy_ears` / `elf_ears`、断手词（`disembodied_hand`）、会被视角池接管的镜头词，以及与单人角色卡语义冲突或会引入多余主体 / 伪影的 `kiss` / `kissing` / `muscular` / `afterimage`；相机距离池也已移除 `extreme long shot`。
+- **`_conflict()` 防跑脸过滤**：自动丢弃任何以 `_hair` / `_eyes` 结尾的 tag、含括号的角色来源词、`*_background` 词与肤色词（如 `pale_skin`、`dark_skin`），保护 `identity` 永远不被随机词污染；此外所有 `*_theme` 主题色 tag 也会被丢弃，避免绕过 `tone_mode` 随机改整体配色。
 
 ### 3. 完整提示词拼接顺序
 
@@ -179,6 +183,7 @@ random / muted / warm / cool / natural
 
 - **建筑增强（`building_boost`）**：仅当 `scene`、`env_extra` 或 `picked` 中包含城市、街道、高楼、天台、桥梁等关键词（`BUILDING_HINTS`）时，才会在末尾追加玻璃幕墙与阳光反射描述（`BUILDING_BOOST`），绝不污染自然风景图。
 - **夜间自动排亮**：当抽到 `night / midnight / evening / dusk / twilight / blue hour` 时，正面注入 `NIGHT_BOOST`（低照度暗调），同时**负面自动追加 `NIGHT_NEG`**（屏蔽 `bright day / daylight / sunlight`），确保夜景氛围拉满。
+- **白天强化按场景收敛**：抽到白天时间词时不再无条件注入强光词，`DAY_BOOST` 减弱为 `daylight, soft sunlight, even illumination`；若场景、天气或抽到的 tag 已经足够亮（雪地、冰原、沙漠、海滩、云海、月面、盐湖、花田等 `BRIGHT_SCENE_HINTS`），则完全不再追加，避免过曝发白。
 
 ### 5. `size_scale` 与长边 `2048` 封顶防黑边
 

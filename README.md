@@ -78,7 +78,7 @@ flowchart LR
     end
 
     subgraph Draw["2. 15 节点稳定主力工作流"]
-        KS["KSampler<br/>(30 步 / CFG 5.0 / er_sde / beta)"]
+        KS["KSampler<br/>(主力 30 步 / CFG 5.0 / er_sde / beta<br/>优化版 21 步 / CFG 4.4 / euler / simple)"]
         VRAM["VRAM_Debug 卸模型<br/>(8G 显存超分保护)"]
         UP["RealESRGAN 4x<br/>→ 缩回 2x 输出"]
     end
@@ -110,6 +110,9 @@ flowchart LR
 
 同时确保已安装提供 `VRAM_Debug` 节点的 [`ComfyUI-KJNodes`](https://github.com/kijai/ComfyUI-KJNodes)（用于超分前自动卸载显存）。
 
+> [!NOTE]
+> **优化版工作流**额外用到 `ShowText|pysssss` 与 `SaveText|pysssss`（显示本次抽到的 tag，并追加写入 `output/anima_chouka_tags.txt`），需要安装 [`ComfyUI-Custom-Scripts`](https://github.com/pythongosssss/ComfyUI-Custom-Scripts)；只跑 15 节点主力版则不需要。
+
 ### 2. 准备 Danbooru 词库
 
 `AnimaChouka` 节点需要读取 `taglists-general.txt` 与 `categorized_tags.txt`（默认复用社区插件 `ComfyUI-Raffle` 的 `lists/` 目录）。按以下任意一种方式配置即可：
@@ -132,7 +135,7 @@ flowchart LR
 
 ### 4. 导入稳定工作流开抽
 
-将唯一发布的稳定主力工作流 [`workflows/draw/anima_抽卡_角色固定_超分版.json`](workflows/draw/anima_抽卡_角色固定_超分版.json) 直接拖入 ComfyUI 画布即可运行；点击节点底部的 **「🎲 刷新随机种子」** 按钮即可一键换词重抽。
+将 [`workflows/draw/anima_抽卡_角色固定_超分版.json`](workflows/draw/anima_抽卡_角色固定_超分版.json)（15 节点主力版）或 [`workflows/draw/anima_抽卡_角色固定_超分版_优化.json`](workflows/draw/anima_抽卡_角色固定_超分版_优化.json)（18 节点优化版）直接拖入 ComfyUI 画布即可运行；点击节点底部的 **「🎲 刷新随机种子」** 按钮即可一键换词重抽。
 
 ---
 
@@ -155,11 +158,12 @@ flowchart LR
 
 ## 📦 工作流一览
 
-为保证仓库内所有可直接运行的资源稳定可靠，**本仓库仅上传经过充分实测验证的 1 个稳定主力工作流**：
+为保证仓库内所有可直接运行的资源稳定可靠，**本仓库只上传经过充分实测验证的 2 个工作流**：
 
 | 状态 | 工作流文件 | 节点数 | 定位与说明 |
 |---|---|---|---|
-| **✅ 稳定发布** | [`workflows/draw/anima_抽卡_角色固定_超分版.json`](workflows/draw/anima_抽卡_角色固定_超分版.json) | **15** | **唯一正式发布版本**：角色 LoRA 锁定 + `AnimaChouka` Danbooru 随机抽卡 + `VRAM_Debug` 显存卸载 + RealESRGAN 2x 超分 |
+| **✅ 稳定发布** | [`workflows/draw/anima_抽卡_角色固定_超分版.json`](workflows/draw/anima_抽卡_角色固定_超分版.json) | **15** | **主力版本**：角色 LoRA 锁定 + `AnimaChouka` Danbooru 随机抽卡 + `VRAM_Debug` 显存卸载 + RealESRGAN 2x 超分（30 步 / CFG 5.0 / `er_sde` / `beta`） |
+| **✅ 稳定发布** | [`workflows/draw/anima_抽卡_角色固定_超分版_优化.json`](workflows/draw/anima_抽卡_角色固定_超分版_优化.json) | **18** | **优化版本**：采样改为 21 步 / CFG 4.4 / `euler` / `simple`（同种子对照中消除多出主体、手指畸形与圆形伪影，单张约快 9 秒）；新增 1024 原图另存、`ShowText` 显示本次 tag、`SaveText` 把 tag 追加到 txt；负面精简为通用质量词，整体配色完全交给 `tone_mode` |
 
 > [!NOTE]
 > **关于其他实验/调整中分支**：在日常探索中我还折腾过无超分快速直出（11 节点）、自由填词（13 节点）、纯画风批测（10 节点）、`MiaoMiao` 换底模对比（12 节点），以及四步精修链（SAM3 自动遮罩 / FLUX 换背景 / Qwen 重打光）。由于这些分支目前仍处于个人实验调优阶段、稳定性尚未达到公开发布标准，因此**不上传对应 JSON 文件**，仅在 [`docs/`](docs/dev-journey.md) 中保留完整思路与参数记录供参考。
@@ -199,7 +203,7 @@ flowchart LR
 | [docs/dev-journey.md](docs/dev-journey.md) | **开发历程**：设计初衷、五阶段演进细节、8 GB 显存妥协与未来演进拆解 |
 | [docs/anima-node.md](docs/anima-node.md) | **AnimaChouka 节点手册**：16 参数全表、5 个输出、23 类白名单与全部内部规则 |
 | [docs/refine-pipeline.md](docs/refine-pipeline.md) | **实验性精修链笔记**：SAM3 遮罩、FLUX 换背景色彩驯化、Qwen 重打光思路留档（无 JSON） |
-| [workflows/README.md](workflows/README.md) | **工作流与依赖清单**：唯一稳定工作流的插件/模型依赖，及未上传实验分支说明 |
+| [workflows/README.md](workflows/README.md) | **工作流与依赖清单**：两个已发布工作流的插件/模型依赖，及未上传实验分支说明 |
 
 ---
 
@@ -208,6 +212,7 @@ flowchart LR
 1. **画师池支持重复加权**：用 `|` 分隔画师名，写两遍即概率翻倍（例如 `A|A|A|B` 表示 A 占 75% 权重）。
 2. **画幅由 `composition_mode` 自动决定**：`AnimaChouka` 的 `width` / `height` 端口会根据 `scenery`（偏横屏）/ `poster`（偏竖屏）动态选尺寸，连上后画布里的 `1024×1024` 只是兜底。
 3. **只想快速看 1K 构图不跑超分**：不用找别的文件，直接在主力工作流里选中超分相关节点按 `Ctrl+B` 跳过（Bypass），把 `VAEDecode` 直连 `SaveImage` 即可。
+4. **色调只认 `tone_mode`**：节点会拦截所有 `*_theme` 主题色 tag，色调池也只描述调色板、不含光照/时间词，所以切换 `tone_mode`（`muted` / `warm` / `cool` / `natural`）就是唯一改变整体配色的开关，不会再出现「正午 + 冷月光」这类自相矛盾。
 
 ---
 

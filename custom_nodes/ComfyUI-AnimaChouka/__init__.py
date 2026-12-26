@@ -99,12 +99,13 @@ MULTI_TONE_VARIANTS = ['multi_tone', 'multi_tone_warm', 'multi_tone_cool']
 # 随机风格池（不含三个 manual 色调）
 OTHER_STYLES = ['anime_cel', 'painterly', 'watercolor', 'retro90s', 'minimal', 'dark_drama', 'ink_wash']
 
-# 色调池（独立于画风）
+# 色调池（独立于画风）：只描述整体调色板，不带光照/时间词。
+# 时间与天气由 TIME_POOL / WEATHER_POOL 单独控制，混在一起会出现正午+冷月光这类自相矛盾。
 TONE_POOLS = {
-    'muted': 'muted low-saturation colors, pastel tones, desaturated palette, soft pale tones',
-    'warm': 'warm color palette, golden hour lighting, warm orange tones, amber highlights, soft warm shadows',
-    'cool': 'cool color palette, blue tones, cold moonlight, teal shadows, silver highlights',
-    'natural': 'soft natural colors, balanced color palette, subtle color gradation, true to life hues',
+    'muted': 'muted low-saturation palette, pastel tones, soft pale colors',
+    'warm': 'warm-leaning palette, warm hues dominant, amber and orange accents',
+    'cool': 'cool-leaning palette, cool hues dominant, teal and silver accents',
+    'natural': 'balanced natural palette, subtle color gradation, true to life hues',
 }
 TONE_VARIANTS = ['muted', 'warm', 'cool', 'natural']
 
@@ -118,12 +119,14 @@ STYLE_POOLS = {
     'multi_tone_warm': (
         "multi-tone shading, thin brown outlines, crisp sharp shadow edge on skin, "
         "gentle blurred shadow edges on fabric, soft gradient transition between colors, "
+        "warm-tinted shadow colors, warm highlights, "
         "clean structure lines on clothing folds, "
         "detailed environmental background, scene fills the frame, cinematic composition"
     ),
     'multi_tone_cool': (
         "multi-tone shading, thin brown outlines, crisp sharp shadow edge on skin, "
         "gentle blurred shadow edges on fabric, soft gradient transition between colors, "
+        "cool-tinted shadow colors, cool highlights, "
         "clean structure lines on clothing folds, "
         "detailed environmental background, scene fills the frame, cinematic composition"
     ),
@@ -427,7 +430,14 @@ NIGHT_BOOST = (
 NIGHT_NEG = "bright day, daylight, sunlight, sunlit, overexposed, washed out, high key lighting, bright background"
 # 白天强化词（与夜间互斥）
 DAY_WORDS = ('morning', 'noon', 'afternoon', 'daytime', 'golden hour', 'sunset', 'dawn')
-DAY_BOOST = "bright daylight, sunlit, well lit, clear illumination"
+DAY_BOOST = "daylight, soft sunlight, even illumination"
+
+# 已经足够亮的场景/天气：再叠白天强化词会过曝发白（雪地、月面、云海、沙漠等）
+BRIGHT_SCENE_HINTS = (
+    'snow', 'ice', 'icy', 'glacier', 'frozen', 'desert', 'dune', 'beach', 'sand',
+    'cloud', 'moon surface', 'salt flat', 'salt lake', 'wheat field', 'flower field',
+    'sunflower', 'lavender',
+)
 
 # 手持/身边物品池（独立随机）
 ITEM_POOL = [
@@ -459,6 +469,8 @@ BLACKLIST = {
     # 只屏蔽「没有身体连接的手/肢体」，摸头等正常动作保留
     'disembodied_hand', 'disembodied_hands', 'disembodied_head',
     'floating_hand', 'floating_hands', 'detached_hand', 'detached_hands',
+    # 与单人角色卡语义冲突，或会引入多余主体/伪影的 tag
+    'kiss', 'kissing', 'muscular', 'afterimage',
     'disembodied_arm', 'extra_hand', 'hand_out_of_frame',
     # 精灵耳/尖耳（避免角色变成精灵）
     'pointy_ears', 'elf_ears', 'pointed_ears', 'elf', 'elven', 'half-elf',
@@ -525,7 +537,7 @@ LENS_POOL = [
 # 相机距离池
 DISTANCE_POOL = [
     "close distance", "medium distance", "distant shot",
-    "far shot", "extreme long shot", "intimate framing",
+    "far shot", "intimate framing",
 ]
 
 # 构图模式池
@@ -601,6 +613,9 @@ def _conflict(t):
         return True
     if t.endswith('_background') or t in ('background', 'simple_background', 'no_background'):
         return True
+    # 主题色 tag（如 blue_theme）会绕过 tone_mode 随机改整体配色，与色调参数冲突
+    if t.endswith('_theme'):
+        return True
     if t in ('colored_skin', 'dark_skin', 'pale_skin', 'tan', 'tanned_skin'):
         return True
     return False
@@ -674,7 +689,8 @@ class AnimaChouka:
         if composition_mode in COMPOSITION_MODES:
             comp = rng.choice(COMPOSITION_MODES[composition_mode])
         elif composition_mode == 'random':
-            comp = rng.choice(COMPOSITION_MODES[rng.choice(['portrait', 'scenery', 'poster'])])
+            # scenery 会把角色压成远景小点，与角色卡诉求冲突，随机时不再抽
+            comp = rng.choice(COMPOSITION_MODES[rng.choice(['portrait', 'poster'])])
         else:
             comp = rng.choice(SHOT_POOL)
 
@@ -727,7 +743,9 @@ class AnimaChouka:
             if any(w in time_of_day for w in NIGHT_WORDS):
                 time_boost = NIGHT_BOOST
             elif any(w in time_of_day for w in DAY_WORDS):
-                time_boost = DAY_BOOST
+                _bright = ' '.join([scene or '', env_extra or '', weather or '', ' '.join(picked)]).replace('_', ' ').lower()
+                if not any(h in _bright for h in BRIGHT_SCENE_HINTS):
+                    time_boost = DAY_BOOST
 
         # 手持物品（独立随机，默认 25% 概率，可用 item_chance 调）
         item = ''
