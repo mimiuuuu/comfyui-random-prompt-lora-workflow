@@ -14,10 +14,30 @@
 
 ```text
 <ComfyUI>/custom_nodes/ComfyUI-AnimaChouka/
-├── __init__.py
+├── __init__.py          # AnimaChouka 16 参数抽卡引擎（14 类干净白名单 + 0% 冲突）
+├── clean_plate.py       # AnimaCleanPlatePrep（6 层 Pull-Push 防渗底板 + 手持物保护）
+├── light_composite.py   # AnimaLightComposite（物理打光分离 / 接触 AO / 发丝去污）
+├── optical_lens.py      # AnimaOpticalLens V2（3D 连续焦平面景深）与 AnimaSmartSubjectMask
+├── requirements.txt     # Python 依赖声明
 └── web/
     └── anima_chouka_seed.js
 ```
+
+> [!TIP]
+> 如需使用 `v3` 实验版工作流中的新增节点（`clean_plate.py`、`light_composite.py`、`optical_lens.py`），请在你的 ComfyUI Python 环境中安装依赖：
+> ```bash
+> pip install -r requirements.txt
+> ```
+
+### 导出的 5 个节点
+
+| 节点类名 | 显示名 | 用途 |
+|---|---|---|
+| `AnimaChouka` | Anima 抽卡（角色固定） | 16 参数结构化随机抽卡引擎（14 类干净白名单、冲突过滤、动态画幅） |
+| `AnimaCleanPlatePrep` | Anima 防渗色干净底板与手持物保护 | 6 层 Pull-Push 调和金字塔补底 + 闭合/半突出手持道具自动救回 |
+| `AnimaLightComposite` | Anima 物理打光分离融合 | 自发光分离、环境漫反射溢出、接触 AO、阴影对齐、发丝去污与 Light Wrap |
+| `AnimaOpticalLens` | Anima 电影光学镜头（V2 连续焦平面） | Guided Filter + 3D 透视平面拟合、连续散景、Halation、色散与胶片颗粒 |
+| `AnimaSmartSubjectMask` | Anima 智能主体遮罩 | 结合主体/深度信息辅助生成更平滑的焦平面参考遮罩 |
 
 ### 方式二：安装前置词库依赖
 
@@ -45,6 +65,9 @@
 
 ## 完整参数与内部机制
 
-关于全部 **16 个参数（11 必填 + 5 选填）**、**5 个输出端口**、23 类安全白名单与昼夜/建筑自动触发规则，请阅读：
+关于 `AnimaChouka` 的全部 **16 个参数（11 必填 + 5 选填）**、**5 个输出端口**与昼夜/建筑自动触发规则，请阅读：
 
 👉 [AnimaChouka 节点完整手册](../../docs/anima-node.md)
+
+> [!NOTE]
+> 本目录发布版 `__init__.py` 已脱敏：`DEFAULT_IDENTITY` 已改为通用占位 `"your_trigger_word, 1girl, solo, long silver hair, blue eyes, hair ribbon"`，`DEFAULT_ARTISTS` 留空，请按个人需求填入你的角色触发词与画师 tag。

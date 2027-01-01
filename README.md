@@ -23,7 +23,7 @@
 最初为了给自创的 **Gemini 猫娘（`gemini_cat`）** 角色 LoRA 搭建一套稳定好用的抽卡流，整套工程经历了从 **33 节点手写字符串拼接 → 13 节点极简退路 → 15 节点稳定主力封装** 的完整演进：
 
 - 🎭 **可替换角色 LoRA + 自定义换装**：利用角色 LoRA 与 `identity` 外貌锚点双保险锁定长相；自动过滤随机词库中的发色/瞳色/肤色冲突词，轻松实现**换角色、指定服装、或全随机盲盒换装**。
-- 🧩 **逻辑下沉、极简画布**：将原本繁琐的字符串拼接、Danbooru 分类筛选、画幅分流与调试信息全部封装进自建节点 `AnimaChouka`，主力超分工作流精简到仅 **15 个节点**。
+- 🧩 **逻辑下沉、极简画布**：将原本繁琐的字符串拼接、Danbooru 分类筛选、画幅分流与调试信息全部封装进自建节点 `ComfyUI-AnimaChouka`；现已升级为 **5 节点套件**（新增 `AnimaCleanPlatePrep` 防渗底板、`AnimaLightComposite` 物理打光融合、`AnimaOpticalLens` V2 连续焦平面景深与 `AnimaSmartSubjectMask`）。
 - 🎨 **16 参数结构化抽卡引擎**：解耦画师加权池（`|` 分隔）、23 类安全白名单、5 大主题场景、构图画幅联动、姿势兜底、13 种画风模板、昼夜光影互补与条件式建筑增强。
 - 💾 **8 GB 显存友好实战调优**：基于 RTX 2070 SUPER（8 GB VRAM）全程实测验证，超分前自动触发 `VRAM_Debug` 卸显存防爆，支持稳定 1K/2K 出图。
 
@@ -158,15 +158,20 @@ flowchart LR
 
 ## 📦 工作流一览
 
-为保证仓库内所有可直接运行的资源稳定可靠，**本仓库只上传经过充分实测验证的 2 个工作流**：
+仓库现按稳定度分目录发布 **3 个稳定版本（`draw/`）+ 1 个实验版本（`experimental/`）**：
 
 | 状态 | 工作流文件 | 节点数 | 定位与说明 |
 |---|---|---|---|
-| **✅ 稳定发布** | [`workflows/draw/anima_抽卡_角色固定_超分版.json`](workflows/draw/anima_抽卡_角色固定_超分版.json) | **15** | **主力版本**：角色 LoRA 锁定 + `AnimaChouka` Danbooru 随机抽卡 + `VRAM_Debug` 显存卸载 + RealESRGAN 2x 超分（30 步 / CFG 5.0 / `er_sde` / `beta`） |
-| **✅ 稳定发布** | [`workflows/draw/anima_抽卡_角色固定_超分版_优化.json`](workflows/draw/anima_抽卡_角色固定_超分版_优化.json) | **18** | **优化版本**：采样改为 21 步 / CFG 4.4 / `euler` / `simple`（同种子对照中消除多出主体、手指畸形与圆形伪影，单张约快 9 秒）；新增 1024 原图另存、`ShowText` 显示本次 tag、`SaveText` 把 tag 追加到 txt；负面精简为通用质量词，整体配色完全交给 `tone_mode` |
+| **✅ 稳定发布** | [`workflows/draw/anima_抽卡_角色固定_超分版.json`](workflows/draw/anima_抽卡_角色固定_超分版.json) | **15** | **基础主力版 (v1)**：角色 LoRA 锁定 + `AnimaChouka` 随机抽卡 + `VRAM_Debug` 显存卸载 + RealESRGAN 2x 超分（30 步 / CFG 5.0 / `er_sde` / `beta`） |
+| **✅ 稳定发布** | [`workflows/draw/anima_抽卡_角色固定_超分版_优化.json`](workflows/draw/anima_抽卡_角色固定_超分版_优化.json) | **18** | **优化版 (v1-opt)**：采样改为 21 步 / CFG 4.4 / `euler` / `simple`，新增 1024 原图另存、`ShowText` / `SaveText` tag 落盘 |
+| **✅ 稳定推荐** | [`workflows/draw/anima_抽卡_角色固定_原图几何_人物精修版_v2.json`](workflows/draw/anima_抽卡_角色固定_原图几何_人物精修版_v2.json) | **43** | **纯二次元推荐版 (v2，已脱敏)**：A 轨原版一采 + 单遍 RealESRGAN 锁定规整几何，SAM3 人物遮罩 + B 轨自适应柔美精修（大特写自动跳过）无损贴回 |
+| **🧪 实验版本** | [`workflows/experimental/anima_抽卡_角色固定_写实场景_电影镜头版_v3.json`](workflows/experimental/anima_抽卡_角色固定_写实场景_电影镜头版_v3.json) | **61** | **二次元 × 写实场景电影镜头版 (v3，已脱敏)**：Clean Plate 防渗底板 + 手持物救回 + 单次 ViTMatte + 全局 Z-Image-Turbo 材质化 + 物理打光融合 + `AnimaOpticalLens V2` 连续景深（详见 [`workflows/README.md`](workflows/README.md) 中的依赖与已知局限） |
+
+> [!TIP]
+> 新上传的 **v2 稳定版**、**v3 实验版** 与升级版 **`ComfyUI-AnimaChouka/__init__.py`** 均已完成脱敏：默认角色 LoRA 已改为 `your_character_lora.safetensors`，`identity` 已改为 `"your_trigger_word, 1girl, solo, long silver hair, blue eyes, hair ribbon"`，`artists` 已留空，请导入后按需替换。
 
 > [!NOTE]
-> **关于其他实验/调整中分支**：在日常探索中我还折腾过无超分快速直出（11 节点）、自由填词（13 节点）、纯画风批测（10 节点）、`MiaoMiao` 换底模对比（12 节点），以及四步精修链（SAM3 自动遮罩 / FLUX 换背景 / Qwen 重打光）。由于这些分支目前仍处于个人实验调优阶段、稳定性尚未达到公开发布标准，因此**不上传对应 JSON 文件**，仅在 [`docs/`](docs/dev-journey.md) 中保留完整思路与参数记录供参考。
+> **关于其他早期测试分支**：无超分快速直出、自由填词、纯画风批测、`MiaoMiao` 换底模对比以及早期四步精修链笔记仅在 [`docs/`](docs/dev-journey.md) 中保留思路与参数记录。
 
 ---
 

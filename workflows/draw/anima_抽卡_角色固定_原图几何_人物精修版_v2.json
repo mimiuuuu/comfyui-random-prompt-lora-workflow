@@ -1,0 +1,2572 @@
+{
+  "id": "anima-chouka-hybrid-v2-adaptive",
+  "revision": 0,
+  "last_node_id": 51,
+  "last_link_id": 63,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "UNETLoader",
+      "pos": [
+        40,
+        80
+      ],
+      "size": [
+        330,
+        86
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            1,
+            3
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "UNETLoader"
+      },
+      "widgets_values": [
+        "anima-base-v1.0.safetensors",
+        "default"
+      ],
+      "title": "① anima 底模（AB双轨共用）"
+    },
+    {
+      "id": 2,
+      "type": "LoraLoaderModelOnly",
+      "pos": [
+        400,
+        80
+      ],
+      "size": [
+        310,
+        86
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            2
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoraLoaderModelOnly"
+      },
+      "widgets_values": [
+        "your_character_lora.safetensors",
+        0.65
+      ],
+      "title": "A轨 角色 LoRA（原版 0.65）"
+    },
+    {
+      "id": 3,
+      "type": "CLIPLoader",
+      "pos": [
+        40,
+        210
+      ],
+      "size": [
+        330,
+        106
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "CLIP",
+          "type": "CLIP",
+          "links": [
+            9,
+            10,
+            11,
+            12,
+            13,
+            14
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "CLIPLoader"
+      },
+      "widgets_values": [
+        "qwen_3_06b_base.safetensors",
+        "qwen_image",
+        "default"
+      ],
+      "title": "anima 文本编码器"
+    },
+    {
+      "id": 4,
+      "type": "VAELoader",
+      "pos": [
+        40,
+        350
+      ],
+      "size": [
+        330,
+        58
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "VAE",
+          "type": "VAE",
+          "links": [
+            15,
+            16,
+            17
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VAELoader"
+      },
+      "widgets_values": [
+        "qwen_image_vae.safetensors"
+      ],
+      "title": "anima VAE"
+    },
+    {
+      "id": 5,
+      "type": "AnimaChouka",
+      "pos": [
+        400,
+        210
+      ],
+      "size": [
+        540,
+        440
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "positive",
+          "type": "STRING",
+          "links": [
+            18,
+            19
+          ]
+        },
+        {
+          "name": "negative",
+          "type": "STRING",
+          "links": [
+            20,
+            21
+          ]
+        },
+        {
+          "name": "picked_tags",
+          "type": "STRING",
+          "links": [
+            22
+          ]
+        },
+        {
+          "name": "width",
+          "type": "INT",
+          "links": [
+            23
+          ]
+        },
+        {
+          "name": "height",
+          "type": "INT",
+          "links": [
+            24
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "AnimaChouka"
+      },
+      "widgets_values": [
+        0,
+        "randomize",
+        "",
+        6,
+        10,
+        true,
+        "random",
+        "random",
+        "random",
+        "custom",
+        "your_trigger_word, 1girl, solo, long silver hair, blue eyes, hair ribbon",
+        "rim light on hair edges, clear form shadows on skin and fabric, ambient bounce light, preserve original material colors, natural object colors kept in shadow, locally varied colors not globally tinted, multi-tone shading, thin brown outlines, crisp sharp shadow edge on skin, gentle blurred shadow edges on fabric, soft gradient transition between colors, clean structure lines on clothing folds, detailed environmental background, scene fills the frame, cinematic composition",
+        "color shift, tinted colors, monochrome tint, color overlay, hue shift, color wash, orange and blue color grading, global color cast, flat lighting, low contrast, washed out, faded colors, pale, dull colors, overexposed, hazy, grayish, desaturated, muddy colors, worst quality, low quality, normal quality, score_1, score_2, score_3, artist name, bad anatomy, bad hands, extra fingers, missing fingers, fused fingers, extra limbs, malformed limbs, blurry, lowres, jpeg artifacts, uncanny, watermark, text, 3D, realistic, render, shiny skin, glossy skin, furry, anthro, animal face, muzzle, snout, fur, beast, flying car, flying cars, hovering vehicle, pointy ears, elf ears, elf, pointed ears",
+        "natural",
+        true,
+        1.0,
+        0.25
+      ],
+      "title": "🎲 抽卡池（100% 原版参数保证规整几何）"
+    },
+    {
+      "id": 6,
+      "type": "ShowText|pysssss",
+      "pos": [
+        400,
+        680
+      ],
+      "size": [
+        540,
+        160
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "text",
+          "type": "STRING",
+          "link": 22
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [],
+          "shape": 6
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ShowText|pysssss"
+      },
+      "widgets_values": [
+        ""
+      ],
+      "title": "本次抽到的 tag"
+    },
+    {
+      "id": 8,
+      "type": "CLIPTextEncode",
+      "pos": [
+        970,
+        210
+      ],
+      "size": [
+        380,
+        120
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 9
+        },
+        {
+          "name": "text",
+          "type": "STRING",
+          "link": 18,
+          "widget": {
+            "name": "text"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            25
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "CLIPTextEncode"
+      },
+      "widgets_values": [
+        ""
+      ],
+      "title": "A轨 正面（原版）"
+    },
+    {
+      "id": 9,
+      "type": "CLIPTextEncode",
+      "pos": [
+        970,
+        360
+      ],
+      "size": [
+        380,
+        120
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 10
+        },
+        {
+          "name": "text",
+          "type": "STRING",
+          "link": 20,
+          "widget": {
+            "name": "text"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            26
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "CLIPTextEncode"
+      },
+      "widgets_values": [
+        ""
+      ],
+      "title": "A轨 负面（原版）"
+    },
+    {
+      "id": 10,
+      "type": "EmptyLatentImage",
+      "pos": [
+        970,
+        510
+      ],
+      "size": [
+        320,
+        106
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "width",
+          "type": "INT",
+          "link": 23,
+          "widget": {
+            "name": "width"
+          }
+        },
+        {
+          "name": "height",
+          "type": "INT",
+          "link": 24,
+          "widget": {
+            "name": "height"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            27
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "EmptyLatentImage"
+      },
+      "widgets_values": [
+        1024,
+        1024,
+        1
+      ],
+      "title": "画布（跟随抽卡）"
+    },
+    {
+      "id": 11,
+      "type": "KSampler",
+      "pos": [
+        1380,
+        210
+      ],
+      "size": [
+        320,
+        262
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 2
+        },
+        {
+          "name": "positive",
+          "type": "CONDITIONING",
+          "link": 25
+        },
+        {
+          "name": "negative",
+          "type": "CONDITIONING",
+          "link": 26
+        },
+        {
+          "name": "latent_image",
+          "type": "LATENT",
+          "link": 27
+        }
+      ],
+      "outputs": [
+        {
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            28
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "KSampler"
+      },
+      "widgets_values": [
+        123456789,
+        "randomize",
+        30,
+        5.0,
+        "er_sde",
+        "beta",
+        1.0
+      ],
+      "title": "② 共享一采（100% 原版规整几何）"
+    },
+    {
+      "id": 12,
+      "type": "VAEDecode",
+      "pos": [
+        1380,
+        500
+      ],
+      "size": [
+        220,
+        46
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "samples",
+          "type": "LATENT",
+          "link": 28
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 15
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            29
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VAEDecode"
+      },
+      "widgets_values": [],
+      "title": "一采解码"
+    },
+    {
+      "id": 13,
+      "type": "VRAM_Debug",
+      "pos": [
+        1380,
+        580
+      ],
+      "size": [
+        280,
+        170
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "any_input",
+          "type": "*",
+          "link": null,
+          "shape": 7
+        },
+        {
+          "name": "image_pass",
+          "type": "IMAGE",
+          "link": 29,
+          "shape": 7
+        },
+        {
+          "name": "model_pass",
+          "type": "MODEL",
+          "link": null,
+          "shape": 7
+        }
+      ],
+      "outputs": [
+        {
+          "name": "any_output",
+          "type": "*",
+          "links": []
+        },
+        {
+          "name": "image_pass",
+          "type": "IMAGE",
+          "links": [
+            30
+          ]
+        },
+        {
+          "name": "model_pass",
+          "type": "MODEL",
+          "links": []
+        },
+        {
+          "name": "freemem_before",
+          "type": "INT",
+          "links": []
+        },
+        {
+          "name": "freemem_after",
+          "type": "INT",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VRAM_Debug"
+      },
+      "widgets_values": [
+        true,
+        true,
+        true
+      ],
+      "title": "超分前卸载模型"
+    },
+    {
+      "id": 14,
+      "type": "UpscaleModelLoader",
+      "pos": [
+        1730,
+        210
+      ],
+      "size": [
+        300,
+        58
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "UPSCALE_MODEL",
+          "type": "UPSCALE_MODEL",
+          "links": [
+            31
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "UpscaleModelLoader"
+      },
+      "widgets_values": [
+        "RealESRGAN_x4plus_anime_6B.pth"
+      ],
+      "title": "超分模型（全程仅跑1遍！）"
+    },
+    {
+      "id": 15,
+      "type": "ImageUpscaleWithModel",
+      "pos": [
+        1730,
+        300
+      ],
+      "size": [
+        270,
+        46
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "upscale_model",
+          "type": "UPSCALE_MODEL",
+          "link": 31
+        },
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 30
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            32
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ImageUpscaleWithModel"
+      },
+      "widgets_values": [],
+      "title": "唯一1遍 RealESRGAN 4x"
+    },
+    {
+      "id": 16,
+      "type": "ImageScaleBy",
+      "pos": [
+        1730,
+        380
+      ],
+      "size": [
+        280,
+        100
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 32
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            33,
+            34,
+            35,
+            36
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ImageScaleBy"
+      },
+      "widgets_values": [
+        "lanczos",
+        0.5
+      ],
+      "title": "Orig_2K（底图兼精修基准）"
+    },
+    {
+      "id": 17,
+      "type": "SaveImage",
+      "pos": [
+        1730,
+        510
+      ],
+      "size": [
+        280,
+        250
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 33
+        }
+      ],
+      "outputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SaveImage"
+      },
+      "widgets_values": [
+        "anima_hyb_v2_orig2k"
+      ],
+      "title": "保存原图2K底图（方便对比）"
+    },
+    {
+      "id": 20,
+      "type": "LoraLoaderModelOnly",
+      "pos": [
+        760,
+        80
+      ],
+      "size": [
+        300,
+        86
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 3
+        }
+      ],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            4
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoraLoaderModelOnly"
+      },
+      "widgets_values": [
+        "your_character_lora.safetensors",
+        0.58
+      ],
+      "title": "B轨 角色 LoRA（0.58 释放萌度光影）"
+    },
+    {
+      "id": 21,
+      "type": "LoraLoaderModelOnly",
+      "pos": [
+        1080,
+        80
+      ],
+      "size": [
+        310,
+        86
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 4
+        }
+      ],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            5
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoraLoaderModelOnly"
+      },
+      "widgets_values": [
+        "anima-highres-aesthetic-boost.safetensors",
+        0.28
+      ],
+      "title": "B轨 美学 LoRA（0.28 柔美精修）"
+    },
+    {
+      "id": 23,
+      "type": "CFGZeroStar",
+      "pos": [
+        1410,
+        80
+      ],
+      "size": [
+        270,
+        58
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 5
+        }
+      ],
+      "outputs": [
+        {
+          "name": "patched_model",
+          "type": "MODEL",
+          "links": [
+            6
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "CFGZeroStar"
+      },
+      "widgets_values": [],
+      "title": "B轨 CFGZeroStar（柔嫩肤色过渡）"
+    },
+    {
+      "id": 22,
+      "type": "ModelSamplingAuraFlow",
+      "pos": [
+        1700,
+        80
+      ],
+      "size": [
+        300,
+        86
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 6
+        }
+      ],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            7,
+            8
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ModelSamplingAuraFlow"
+      },
+      "widgets_values": [
+        2.5,
+        "flow"
+      ],
+      "title": "B轨 Shift=2.5（超萌配方）"
+    },
+    {
+      "id": 24,
+      "type": "StringReplace",
+      "pos": [
+        970,
+        910
+      ],
+      "size": [
+        360,
+        110
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "string",
+          "type": "STRING",
+          "link": 19,
+          "widget": {
+            "name": "string"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            46
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "StringReplace"
+      },
+      "widgets_values": [
+        "",
+        "rim light on hair edges, clear form shadows on skin and fabric, ambient bounce light, preserve original material colors, natural object colors kept in shadow, locally varied colors not globally tinted, multi-tone shading, thin brown outlines, crisp sharp shadow edge on skin, gentle blurred shadow edges on fabric, soft gradient transition between colors, clean structure lines on clothing folds, detailed environmental background, scene fills the frame, cinematic composition",
+        "dramatic directional lighting, luminous rim light on hair and shoulders, rich form shadows on skin and fabric, colored ambient bounce light matching the scene, subsurface scattering on skin, clear light-dark contrast, clean smooth anime coloring, multi-tone shading, delicate thin brown outlines, crisp shadow edge on skin, soft smooth gradient shadow transitions on fabric, clean clothing folds, detailed eyes, luminous hair highlights, cinematic composition"
+      ],
+      "title": "B轨正面①：换柔嫩透光超萌光影词"
+    },
+    {
+      "id": 25,
+      "type": "StringReplace",
+      "pos": [
+        1360,
+        910
+      ],
+      "size": [
+        350,
+        110
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "string",
+          "type": "STRING",
+          "link": 46,
+          "widget": {
+            "name": "string"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            47
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "StringReplace"
+      },
+      "widgets_values": [
+        "",
+        "even illumination",
+        "directional sunlight, crisp cast shadows, rich lighting contrast"
+      ],
+      "title": "B轨正面②：替换 even illumination"
+    },
+    {
+      "id": 26,
+      "type": "StringReplace",
+      "pos": [
+        970,
+        1050
+      ],
+      "size": [
+        360,
+        110
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "string",
+          "type": "STRING",
+          "link": 21,
+          "widget": {
+            "name": "string"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            48
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "StringReplace"
+      },
+      "widgets_values": [
+        "",
+        "color shift, tinted colors, monochrome tint, color overlay, hue shift, color wash, orange and blue color grading, global color cast,",
+        "film grain, noise, noisy, grainy, rough texture, stippling, dithering,"
+      ],
+      "title": "B轨负面：解封环境光+去噪词"
+    },
+    {
+      "id": 27,
+      "type": "CLIPTextEncode",
+      "pos": [
+        1740,
+        910
+      ],
+      "size": [
+        380,
+        110
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 11
+        },
+        {
+          "name": "text",
+          "type": "STRING",
+          "link": 47,
+          "widget": {
+            "name": "text"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            49,
+            50
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "CLIPTextEncode"
+      },
+      "widgets_values": [
+        ""
+      ],
+      "title": "B轨 正面（人物专属）"
+    },
+    {
+      "id": 28,
+      "type": "CLIPTextEncode",
+      "pos": [
+        1740,
+        1050
+      ],
+      "size": [
+        380,
+        110
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 12
+        },
+        {
+          "name": "text",
+          "type": "STRING",
+          "link": 48,
+          "widget": {
+            "name": "text"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            51,
+            52
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "CLIPTextEncode"
+      },
+      "widgets_values": [
+        ""
+      ],
+      "title": "B轨 负面（人物专属）"
+    },
+    {
+      "id": 40,
+      "type": "easy sam3ModelLoader",
+      "pos": [
+        2070,
+        210
+      ],
+      "size": [
+        330,
+        120
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "sam3_model",
+          "type": "EASY_SAM3_MODEL",
+          "links": [
+            37
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "easy sam3ModelLoader"
+      },
+      "widgets_values": [
+        "sam3.1_multiplex_fp16.safetensors",
+        "image",
+        "cuda",
+        "fp16"
+      ],
+      "title": "③ SAM3 人物分割（用完释放）"
+    },
+    {
+      "id": 41,
+      "type": "easy sam3ImageSegmentation",
+      "pos": [
+        2070,
+        360
+      ],
+      "size": [
+        330,
+        200
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "sam3_model",
+          "type": "EASY_SAM3_MODEL",
+          "link": 37
+        },
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 34
+        },
+        {
+          "name": "bboxes",
+          "type": "BBOX",
+          "link": null,
+          "shape": 7
+        },
+        {
+          "name": "mask",
+          "type": "MASK",
+          "link": null,
+          "shape": 7
+        }
+      ],
+      "outputs": [
+        {
+          "name": "masks",
+          "type": "MASK",
+          "links": [
+            38,
+            41
+          ]
+        },
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "links": []
+        },
+        {
+          "name": "obj_masks",
+          "type": "MASK",
+          "links": []
+        },
+        {
+          "name": "boxes",
+          "type": "BBOX",
+          "links": []
+        },
+        {
+          "name": "scores",
+          "type": "FLOAT",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "easy sam3ImageSegmentation"
+      },
+      "widgets_values": [
+        "person",
+        0.25,
+        false,
+        "none",
+        -1,
+        "",
+        ""
+      ],
+      "title": "自动识别人物遮罩（基于 2K）"
+    },
+    {
+      "id": 42,
+      "type": "GrowMask",
+      "pos": [
+        2070,
+        590
+      ],
+      "size": [
+        290,
+        82
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "mask",
+          "type": "MASK",
+          "link": 38
+        }
+      ],
+      "outputs": [
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": [
+            39
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "GrowMask"
+      },
+      "widgets_values": [
+        10,
+        true
+      ],
+      "title": "SEGS 遮罩微扩"
+    },
+    {
+      "id": 43,
+      "type": "MaskToSEGS",
+      "pos": [
+        2070,
+        700
+      ],
+      "size": [
+        290,
+        150
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "mask",
+          "type": "MASK",
+          "link": 39
+        }
+      ],
+      "outputs": [
+        {
+          "name": "SEGS",
+          "type": "SEGS",
+          "links": [
+            40
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "MaskToSEGS"
+      },
+      "widgets_values": [
+        true,
+        1.35,
+        false,
+        32,
+        true
+      ],
+      "title": "转为人物重绘区域（SEGS）"
+    },
+    {
+      "id": 44,
+      "type": "GrowMask",
+      "pos": [
+        2070,
+        880
+      ],
+      "size": [
+        280,
+        82
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "mask",
+          "type": "MASK",
+          "link": 41
+        }
+      ],
+      "outputs": [
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": [
+            42
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "GrowMask"
+      },
+      "widgets_values": [
+        8,
+        true
+      ],
+      "title": "合成遮罩微扩"
+    },
+    {
+      "id": 45,
+      "type": "ImpactGaussianBlurMask",
+      "pos": [
+        2070,
+        990
+      ],
+      "size": [
+        280,
+        82
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "mask",
+          "type": "MASK",
+          "link": 42
+        }
+      ],
+      "outputs": [
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": [
+            43,
+            44
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ImpactGaussianBlurMask"
+      },
+      "widgets_values": [
+        12,
+        6.0
+      ],
+      "title": "合成边缘羽化（无缝融合）"
+    },
+    {
+      "id": 46,
+      "type": "MaskToImage",
+      "pos": [
+        2070,
+        1100
+      ],
+      "size": [
+        200,
+        46
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "mask",
+          "type": "MASK",
+          "link": 44
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            45
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "MaskToImage"
+      },
+      "widgets_values": [],
+      "title": "遮罩预览转图"
+    },
+    {
+      "id": 47,
+      "type": "SaveImage",
+      "pos": [
+        2400,
+        940
+      ],
+      "size": [
+        260,
+        230
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 45
+        }
+      ],
+      "outputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SaveImage"
+      },
+      "widgets_values": [
+        "anima_hyb_v2_mask"
+      ],
+      "title": "保存人物遮罩预览"
+    },
+    {
+      "id": 31,
+      "type": "DetailerForEach",
+      "pos": [
+        2450,
+        80
+      ],
+      "size": [
+        360,
+        560
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 35
+        },
+        {
+          "name": "segs",
+          "type": "SEGS",
+          "link": 40
+        },
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 7
+        },
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 13
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 16
+        },
+        {
+          "name": "positive",
+          "type": "CONDITIONING",
+          "link": 49
+        },
+        {
+          "name": "negative",
+          "type": "CONDITIONING",
+          "link": 51
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            53,
+            54
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "DetailerForEach"
+      },
+      "widgets_values": [
+        960,
+        true,
+        1280,
+        123456789,
+        "randomize",
+        16,
+        4.2,
+        "dpmpp_2m",
+        "beta",
+        0.34,
+        20,
+        true,
+        false,
+        "",
+        1,
+        false,
+        24,
+        false,
+        true
+      ],
+      "title": "④ 自适应人物精修（大特写自动跳过！）"
+    },
+    {
+      "id": 32,
+      "type": "UltralyticsDetectorProvider",
+      "pos": [
+        2850,
+        80
+      ],
+      "size": [
+        300,
+        82
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "BBOX_DETECTOR",
+          "type": "BBOX_DETECTOR",
+          "links": [
+            55
+          ]
+        },
+        {
+          "name": "SEGM_DETECTOR",
+          "type": "SEGM_DETECTOR",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "UltralyticsDetectorProvider"
+      },
+      "widgets_values": [
+        "bbox/face_yolov8m.pt"
+      ],
+      "title": "脸部检测模型"
+    },
+    {
+      "id": 33,
+      "type": "FaceDetailer",
+      "pos": [
+        2850,
+        190
+      ],
+      "size": [
+        360,
+        640
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 53
+        },
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 8
+        },
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 14
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 17
+        },
+        {
+          "name": "positive",
+          "type": "CONDITIONING",
+          "link": 50
+        },
+        {
+          "name": "negative",
+          "type": "CONDITIONING",
+          "link": 52
+        },
+        {
+          "name": "bbox_detector",
+          "type": "BBOX_DETECTOR",
+          "link": 55
+        }
+      ],
+      "outputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "links": [
+            56
+          ]
+        },
+        {
+          "name": "cropped_refined",
+          "type": "IMAGE",
+          "links": []
+        },
+        {
+          "name": "cropped_enhanced_alpha",
+          "type": "IMAGE",
+          "links": []
+        },
+        {
+          "name": "mask",
+          "type": "MASK",
+          "links": []
+        },
+        {
+          "name": "detailer_pipe",
+          "type": "DETAILER_PIPE",
+          "links": []
+        },
+        {
+          "name": "cnet_images",
+          "type": "IMAGE",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "FaceDetailer"
+      },
+      "widgets_values": [
+        576,
+        true,
+        1024,
+        123456789,
+        "randomize",
+        14,
+        4.0,
+        "dpmpp_2m",
+        "beta",
+        0.26,
+        16,
+        true,
+        false,
+        0.5,
+        16,
+        2.5,
+        "center-1",
+        0,
+        0.93,
+        0,
+        0.7,
+        "False",
+        10,
+        "",
+        1,
+        false,
+        20,
+        false,
+        false
+      ],
+      "title": "⑤ 自适应修脸（仅小脸超采样精雕）"
+    },
+    {
+      "id": 34,
+      "type": "PrimitiveBoolean",
+      "pos": [
+        3250,
+        80
+      ],
+      "size": [
+        220,
+        58
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "BOOLEAN",
+          "type": "BOOLEAN",
+          "links": [
+            57
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PrimitiveBoolean"
+      },
+      "widgets_values": [
+        true
+      ],
+      "title": "开关：自适应修脸"
+    },
+    {
+      "id": 35,
+      "type": "ComfySwitchNode",
+      "pos": [
+        3250,
+        170
+      ],
+      "size": [
+        220,
+        78
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "on_false",
+          "type": "IMAGE",
+          "link": 54,
+          "shape": 7
+        },
+        {
+          "name": "on_true",
+          "type": "IMAGE",
+          "link": 56,
+          "shape": 7
+        },
+        {
+          "name": "switch",
+          "type": "BOOLEAN",
+          "link": 57,
+          "widget": {
+            "name": "switch"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "output",
+          "type": "IMAGE",
+          "links": [
+            58
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ComfySwitchNode"
+      },
+      "widgets_values": [
+        true
+      ],
+      "title": "修脸切换"
+    },
+    {
+      "id": 36,
+      "type": "ImageCompositeMasked",
+      "pos": [
+        3250,
+        290
+      ],
+      "size": [
+        320,
+        150
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "destination",
+          "type": "IMAGE",
+          "link": 36
+        },
+        {
+          "name": "source",
+          "type": "IMAGE",
+          "link": 58
+        },
+        {
+          "name": "mask",
+          "type": "MASK",
+          "link": 43,
+          "shape": 7
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            59,
+            60
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ImageCompositeMasked"
+      },
+      "widgets_values": [
+        0,
+        0,
+        true
+      ],
+      "title": "⑥ 核心合成：仅人物贴回原图 2K（单遍超分无损）"
+    },
+    {
+      "id": 48,
+      "type": "LayerFilter: SoftLight",
+      "pos": [
+        3250,
+        480
+      ],
+      "size": [
+        280,
+        106
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 59
+        }
+      ],
+      "outputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "links": [
+            61
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LayerFilter: SoftLight"
+      },
+      "widgets_values": [
+        2.5,
+        42,
+        10
+      ],
+      "title": "⑦ 极轻柔光（默认关闭防抬灰）"
+    },
+    {
+      "id": 49,
+      "type": "PrimitiveBoolean",
+      "pos": [
+        3600,
+        80
+      ],
+      "size": [
+        230,
+        58
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "BOOLEAN",
+          "type": "BOOLEAN",
+          "links": [
+            62
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PrimitiveBoolean"
+      },
+      "widgets_values": [
+        false
+      ],
+      "title": "开关：柔光空气感（默认关）"
+    },
+    {
+      "id": 50,
+      "type": "ComfySwitchNode",
+      "pos": [
+        3600,
+        170
+      ],
+      "size": [
+        220,
+        78
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "on_false",
+          "type": "IMAGE",
+          "link": 60,
+          "shape": 7
+        },
+        {
+          "name": "on_true",
+          "type": "IMAGE",
+          "link": 61,
+          "shape": 7
+        },
+        {
+          "name": "switch",
+          "type": "BOOLEAN",
+          "link": 62,
+          "widget": {
+            "name": "switch"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "output",
+          "type": "IMAGE",
+          "links": [
+            63
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ComfySwitchNode"
+      },
+      "widgets_values": [
+        false
+      ],
+      "title": "柔光切换"
+    },
+    {
+      "id": 51,
+      "type": "SaveImage",
+      "pos": [
+        3600,
+        290
+      ],
+      "size": [
+        360,
+        420
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 63
+        }
+      ],
+      "outputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SaveImage"
+      },
+      "widgets_values": [
+        "anima_hybrid_v2_final"
+      ],
+      "title": "保存最终成品（V2 自适应无损精修）"
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "MODEL"
+    ],
+    [
+      2,
+      2,
+      0,
+      11,
+      0,
+      "MODEL"
+    ],
+    [
+      3,
+      1,
+      0,
+      20,
+      0,
+      "MODEL"
+    ],
+    [
+      4,
+      20,
+      0,
+      21,
+      0,
+      "MODEL"
+    ],
+    [
+      5,
+      21,
+      0,
+      23,
+      0,
+      "MODEL"
+    ],
+    [
+      6,
+      23,
+      0,
+      22,
+      0,
+      "MODEL"
+    ],
+    [
+      7,
+      22,
+      0,
+      31,
+      2,
+      "MODEL"
+    ],
+    [
+      8,
+      22,
+      0,
+      33,
+      1,
+      "MODEL"
+    ],
+    [
+      9,
+      3,
+      0,
+      8,
+      0,
+      "CLIP"
+    ],
+    [
+      10,
+      3,
+      0,
+      9,
+      0,
+      "CLIP"
+    ],
+    [
+      11,
+      3,
+      0,
+      27,
+      0,
+      "CLIP"
+    ],
+    [
+      12,
+      3,
+      0,
+      28,
+      0,
+      "CLIP"
+    ],
+    [
+      13,
+      3,
+      0,
+      31,
+      3,
+      "CLIP"
+    ],
+    [
+      14,
+      3,
+      0,
+      33,
+      2,
+      "CLIP"
+    ],
+    [
+      15,
+      4,
+      0,
+      12,
+      1,
+      "VAE"
+    ],
+    [
+      16,
+      4,
+      0,
+      31,
+      4,
+      "VAE"
+    ],
+    [
+      17,
+      4,
+      0,
+      33,
+      3,
+      "VAE"
+    ],
+    [
+      18,
+      5,
+      0,
+      8,
+      1,
+      "STRING"
+    ],
+    [
+      19,
+      5,
+      0,
+      24,
+      0,
+      "STRING"
+    ],
+    [
+      20,
+      5,
+      1,
+      9,
+      1,
+      "STRING"
+    ],
+    [
+      21,
+      5,
+      1,
+      26,
+      0,
+      "STRING"
+    ],
+    [
+      22,
+      5,
+      2,
+      6,
+      0,
+      "STRING"
+    ],
+    [
+      23,
+      5,
+      3,
+      10,
+      0,
+      "INT"
+    ],
+    [
+      24,
+      5,
+      4,
+      10,
+      1,
+      "INT"
+    ],
+    [
+      25,
+      8,
+      0,
+      11,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      26,
+      9,
+      0,
+      11,
+      2,
+      "CONDITIONING"
+    ],
+    [
+      27,
+      10,
+      0,
+      11,
+      3,
+      "LATENT"
+    ],
+    [
+      28,
+      11,
+      0,
+      12,
+      0,
+      "LATENT"
+    ],
+    [
+      29,
+      12,
+      0,
+      13,
+      1,
+      "IMAGE"
+    ],
+    [
+      30,
+      13,
+      1,
+      15,
+      1,
+      "IMAGE"
+    ],
+    [
+      31,
+      14,
+      0,
+      15,
+      0,
+      "UPSCALE_MODEL"
+    ],
+    [
+      32,
+      15,
+      0,
+      16,
+      0,
+      "IMAGE"
+    ],
+    [
+      33,
+      16,
+      0,
+      17,
+      0,
+      "IMAGE"
+    ],
+    [
+      34,
+      16,
+      0,
+      41,
+      1,
+      "IMAGE"
+    ],
+    [
+      35,
+      16,
+      0,
+      31,
+      0,
+      "IMAGE"
+    ],
+    [
+      36,
+      16,
+      0,
+      36,
+      0,
+      "IMAGE"
+    ],
+    [
+      37,
+      40,
+      0,
+      41,
+      0,
+      "EASY_SAM3_MODEL"
+    ],
+    [
+      38,
+      41,
+      0,
+      42,
+      0,
+      "MASK"
+    ],
+    [
+      39,
+      42,
+      0,
+      43,
+      0,
+      "MASK"
+    ],
+    [
+      40,
+      43,
+      0,
+      31,
+      1,
+      "SEGS"
+    ],
+    [
+      41,
+      41,
+      0,
+      44,
+      0,
+      "MASK"
+    ],
+    [
+      42,
+      44,
+      0,
+      45,
+      0,
+      "MASK"
+    ],
+    [
+      43,
+      45,
+      0,
+      36,
+      2,
+      "MASK"
+    ],
+    [
+      44,
+      45,
+      0,
+      46,
+      0,
+      "MASK"
+    ],
+    [
+      45,
+      46,
+      0,
+      47,
+      0,
+      "IMAGE"
+    ],
+    [
+      46,
+      24,
+      0,
+      25,
+      0,
+      "STRING"
+    ],
+    [
+      47,
+      25,
+      0,
+      27,
+      1,
+      "STRING"
+    ],
+    [
+      48,
+      26,
+      0,
+      28,
+      1,
+      "STRING"
+    ],
+    [
+      49,
+      27,
+      0,
+      31,
+      5,
+      "CONDITIONING"
+    ],
+    [
+      50,
+      27,
+      0,
+      33,
+      4,
+      "CONDITIONING"
+    ],
+    [
+      51,
+      28,
+      0,
+      31,
+      6,
+      "CONDITIONING"
+    ],
+    [
+      52,
+      28,
+      0,
+      33,
+      5,
+      "CONDITIONING"
+    ],
+    [
+      53,
+      31,
+      0,
+      33,
+      0,
+      "IMAGE"
+    ],
+    [
+      54,
+      31,
+      0,
+      35,
+      0,
+      "IMAGE"
+    ],
+    [
+      55,
+      32,
+      0,
+      33,
+      6,
+      "BBOX_DETECTOR"
+    ],
+    [
+      56,
+      33,
+      0,
+      35,
+      1,
+      "IMAGE"
+    ],
+    [
+      57,
+      34,
+      0,
+      35,
+      2,
+      "BOOLEAN"
+    ],
+    [
+      58,
+      35,
+      0,
+      36,
+      1,
+      "IMAGE"
+    ],
+    [
+      59,
+      36,
+      0,
+      48,
+      0,
+      "IMAGE"
+    ],
+    [
+      60,
+      36,
+      0,
+      50,
+      0,
+      "IMAGE"
+    ],
+    [
+      61,
+      48,
+      0,
+      50,
+      1,
+      "IMAGE"
+    ],
+    [
+      62,
+      49,
+      0,
+      50,
+      2,
+      "BOOLEAN"
+    ],
+    [
+      63,
+      50,
+      0,
+      51,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [
+    {
+      "title": "1. A轨：原版一采 + 唯一1遍 RealESRGAN 得到 Orig_2K",
+      "bounding": [
+        20,
+        10,
+        2020,
+        880
+      ],
+      "color": "#3f789e",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "title": "2. B轨：B轨柔美精修配方（0.58/0.28 + CFGZeroStar + Shift=2.5）",
+      "bounding": [
+        950,
+        895,
+        1185,
+        290
+      ],
+      "color": "#4f7a52",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "title": "3. SAM3 自动人物遮罩（基于 Orig_2K）",
+      "bounding": [
+        2050,
+        190,
+        630,
+        990
+      ],
+      "color": "#8a6d3b",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "title": "4. 自适应人物超采样精修（大特写自动跳过，远景小人自动精绘）+ 无损贴回",
+      "bounding": [
+        2430,
+        10,
+        1550,
+        850
+      ],
+      "color": "#6f4f8a",
+      "font_size": 24,
+      "flags": {}
+    }
+  ],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.44,
+      "offset": [
+        60,
+        40
+      ]
+    }
+  },
+  "version": 0.4
+}

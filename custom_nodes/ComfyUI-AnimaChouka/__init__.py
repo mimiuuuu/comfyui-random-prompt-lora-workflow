@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Anima 抽卡节点（白名单版）：按 Danbooru 分类只保留安全类别。
+"""Anima 抽卡节点（白名单优化版）：场景感知 + 角色防覆盖 + 零冲突光影与构图联动。
 
 安装位置: <ComfyUI>/custom_nodes/ComfyUI-AnimaChouka/
 词库查找顺序:
@@ -41,46 +41,78 @@ def _get_list_file(filename):
         )
     return filepath
 
-DEFAULT_IDENTITY = ("gemini_cat, 1girl, solo, cat ears, cat tail, long blue-purple gradient hair, "
-                    "heterochromia, one gold eye and one magenta eye, gold star hair ornament")
 
-DEFAULT_STYLE = ("multi-tone shading, thin brown outlines, "
-                 "crisp sharp shadow edge on skin, gentle blurred shadow edges on fabric, "
-                 "soft gradient transition between colors, clean structure lines on clothing folds, "
-                 "muted low-saturation colors, pastel tones, "
-                 "detailed environmental background, scene fills the frame, cinematic composition")
+DEFAULT_IDENTITY = (
+    "your_trigger_word, 1girl, solo, long silver hair, blue eyes, hair ribbon"
+)
 
-DEFAULT_NEG = ("worst quality, low quality, bad anatomy, deformed, bad hands, extra limbs, watermark, text, "
-               "title, subtitle, caption, lettering, english text, chinese text, logo, signature, "
-               "speech bubble, comic panel text, credits, typography, word, writing, "
-               "furry, anthro, animal face, muzzle, snout, fur, beast, "
-               "flying car, flying cars, hovering vehicle, "
-               "pointy ears, elf ears, elf, pointed ears, "
-               "3D, realistic, render, shiny skin, glossy skin, bloom, heavy gradient, "
-               "saturated, vivid, oversaturated, neon colors, posterized, color banding, "
-               "dense hatching, busy fabric detail, cluttered clothing lines, lines on skin, "
-               "hard-edged shadow on clothes, simple background, white background, blank background, "
-               "empty background, border, frame, picture frame, flat backdrop")
+DEFAULT_STYLE = (
+    "rim light on hair edges, clear form shadows on skin and fabric, ambient bounce light, "
+    "preserve original material colors, natural object colors kept in shadow, "
+    "locally varied colors not globally tinted, "
+    "multi-tone shading, thin brown outlines, "
+    "crisp sharp shadow edge on skin, gentle blurred shadow edges on fabric, "
+    "soft gradient transition between colors, clean structure lines on clothing folds, "
+    "detailed environmental background, scene fills the frame, cinematic composition"
+)
 
-DEFAULT_ARTISTS = "tantanmen72|tantanmen72|@konya karasue|@konya karasue"
+DEFAULT_NEG = (
+    "worst quality, low quality, bad anatomy, deformed, bad hands, extra limbs, watermark, text, "
+    "title, subtitle, caption, lettering, english text, chinese text, logo, signature, "
+    "speech bubble, comic panel text, credits, typography, word, writing, "
+    "furry, anthro, animal face, muzzle, snout, fur, beast, "
+    "flying car, flying cars, hovering vehicle, "
+    "pointy ears, elf ears, elf, pointed ears, "
+    "3D, realistic, render, shiny skin, glossy skin, bloom, heavy gradient, "
+    "saturated, vivid, oversaturated, neon colors, posterized, color banding, "
+    "dense hatching, busy fabric detail, cluttered clothing lines, lines on skin, "
+    "hard-edged shadow on clothes, simple background, white background, blank background, "
+    "empty background, border, frame, picture frame, flat backdrop"
+)
 
-# 质量词（参考原版抽卡工作流）
-QUALITY_WORDS = ("masterpiece, best quality, amazing quality, very aesthetic, "
-                 "extremely detailed, very detailed, absurdres, newest, highres, "
-                 "score_9, score_8, year 2025")
+DEFAULT_ARTISTS = ""
 
-# 只保留这些 Danbooru 类别（服装/动作/场景/道具/表情/构图/光照）
+# 精简质量词（契合 Anima / Qwen3 编码器，去除 Pony 系 score_9/score_8 与重复词）
+QUALITY_WORDS = (
+    "masterpiece, best quality, very aesthetic, extremely detailed, "
+    "absurdres, highres, newest, year 2025"
+)
+
+# 收紧后的 14 个干净 Danbooru 类别
+# 已移除高污染或已被专用池接管的 9 个类别：
+#   special_backgrounds, color_scheme, thematic_settings, physical_locations,
+#   camera_angle_perspective, camera_focus_subject, camera_framing_composition,
+#   gaze_direction_and_eye_contact, generic_clothing_interactions
 ALLOWED_CATS = {
-    'clothes_and_accessories', 'background_objects', 'standard_physical_descriptors',
-    'actions', 'poses', 'one_handed_character_items', 'two_handed_character_items',
-    'physical_locations', 'expressions_and_mental_state', 'thematic_settings',
-    'specific_garment_interactions', 'female_physical_descriptors', 'holding_small_items',
-    'holding_large_items', 'lighting_and_vfx', 'special_backgrounds',
-    'gaze_direction_and_eye_contact', 'camera_angle_perspective',
-    'camera_focus_subject', 'camera_framing_composition', 'generic_clothing_interactions',
-    # 配色与装饰（保留，温和增强）；
-    # artstyle_technique 已移除：chibi/oekaki 等会让画风突变、发油
-    'color_scheme', 'abstract_symbols',
+    'clothes_and_accessories',
+    'background_objects',
+    'standard_physical_descriptors',
+    'actions',
+    'poses',
+    'one_handed_character_items',
+    'two_handed_character_items',
+    'expressions_and_mental_state',
+    'specific_garment_interactions',
+    'female_physical_descriptors',
+    'holding_small_items',
+    'holding_large_items',
+    'lighting_and_vfx',
+    'abstract_symbols',
+}
+
+# 穿搭核心类别 & 表情动作类别（用于配额抽样，保证穿搭成套性）
+CLOTHES_CATS = {'clothes_and_accessories', 'specific_garment_interactions'}
+EXPR_POSE_CATS = {'expressions_and_mental_state', 'actions', 'poses'}
+
+# 父子标签去重时的泛词集合（仅在同批存在 *_<word> 时移除裸词 <word>）
+GENERIC_PARENT_TAGS = {
+    'gloves', 'dress', 'jacket', 'hairband', 'skirt', 'shirt', 'hat', 'coat',
+    'shoes', 'boots', 'socks', 'ribbon', 'bow', 'sleeves', 'pantyhose',
+    'thighhighs', 'choker', 'necklace', 'earrings', 'bag', 'flower', 'sword',
+    'umbrella', 'cup', 'book', 'phone', 'glasses', 'vest', 'sweater', 'hoodie',
+    'shorts', 'pants', 'cape', 'scarf', 'belt', 'apron', 'collar', 'tie',
+    'uniform', 'headdress', 'hairpin', 'bracelet', 'ring', 'watch', 'weapon',
+    'cardigan', 'blouse', 'sandals', 'sneakers', 'heels', 'capelet',
 }
 
 # 尺寸池（SDXL 常用比例，16 的倍数）
@@ -96,11 +128,9 @@ SIZE_POOL = [
 
 # 画风池（只含画风，色调由 TONE_POOLS 单独控制）
 MULTI_TONE_VARIANTS = ['multi_tone', 'multi_tone_warm', 'multi_tone_cool']
-# 随机风格池（不含三个 manual 色调）
 OTHER_STYLES = ['anime_cel', 'painterly', 'watercolor', 'retro90s', 'minimal', 'dark_drama', 'ink_wash']
 
 # 色调池（独立于画风）：只描述整体调色板，不带光照/时间词。
-# 时间与天气由 TIME_POOL / WEATHER_POOL 单独控制，混在一起会出现正午+冷月光这类自相矛盾。
 TONE_POOLS = {
     'muted': 'muted low-saturation palette, pastel tones, soft pale colors',
     'warm': 'warm-leaning palette, warm hues dominant, amber and orange accents',
@@ -188,23 +218,38 @@ POSE_MODES = {
     ],
 }
 
-# 场景模式池（解决 taglist 偏奇幻的问题）
-# 抽到这些场景/tag 时，才追加建筑优化词（避免森林、海边等场景被硬塞建筑）
+# 近景/半身景别兼容的姿势子集
+CLOSE_COMPAT_POSES = [
+    'standing', 'sitting', 'sitting on chair', 'sitting on windowsill',
+    'leaning against wall', 'leaning forward', 'standing with hands behind back',
+]
+CLOSE_FRAMINGS = {'close-up', 'portrait', 'face focus', 'upper body'}
+
+# 建筑反光优化（仅室外城市/高楼场景触发，且按昼夜分开）
 BUILDING_HINTS = (
     'city', 'cityscape', 'urban', 'downtown', 'metropolis', 'skyline',
     'skyscraper', 'highrise', 'high-rise', 'high rise', 'building', 'tower',
-    'architecture', 'rooftop', 'balcony', 'apartment', 'office', 'street',
-    'bridge', 'overpass', 'highway', 'mall', 'plaza', 'crosswalk',
+    'architecture', 'rooftop', 'balcony', 'street',
+    'bridge', 'overpass', 'highway', 'plaza', 'crosswalk',
 )
 
-MAX_SIDE = 2048   # 2K 直出的长边上限（再大容易出黑边）
+MAX_SIDE = 2048   # 2K 直出的长边上限
 
-BUILDING_BOOST = (
+BUILDING_BOOST_DAY = (
     'curtain wall glass facade, large glass panels, ribbon windows, '
     'horizontal window bands, office tower, modern highrise, '
     'glass windows with strong reflections, sky and clouds reflected in windows, '
     'bright sun highlights on glass, varied window brightness, glossy specular glass'
 )
+
+BUILDING_BOOST_NIGHT = (
+    'curtain wall glass facade, glowing lit office windows, '
+    'city lights reflected in glass, varied warm and cool window brightness, '
+    'modern highrise architecture'
+)
+
+# 兼容旧引用别名
+BUILDING_BOOST = BUILDING_BOOST_DAY
 
 SCENE_POOLS = {
     'modern': [
@@ -243,6 +288,12 @@ SCENE_POOLS = {
         "sauna room with wooden benches", "dressing room with mirrors",
         "recording studio with microphones", "radio booth interior",
         "police station interior", "courtroom interior",
+        # 从 urban_outdoor 迁入的室内场景
+        "saloon interior with wooden bar", "aquarium tunnel with fish",
+        "botanical garden greenhouse", "laundromat with washing machines",
+        "retro arcade with glowing machines", "sushi restaurant counter",
+        "ice cream parlor", "patisserie with cake display",
+        "matcha tea house",
     ],
     'scifi': [
         "space station interior", "spaceship cockpit", "sci-fi corridor",
@@ -372,20 +423,18 @@ SCENE_POOLS = {
         "covered walkway with columns", "stone bridge over a canal",
         "street cafe with outdoor seating", "lighthouse on a rocky coast",
         "traditional japanese street with lanterns", "public bath entrance with noren curtain",
-        "shrine path lined with torii gates", "aquarium tunnel with fish",
-        "rooftop pool overlooking the city", "botanical garden greenhouse",
-        "bakery with bread display window", "cozy bookstore with tall shelves",
-        "flower shop with bouquets outside", "convenience store at night",
+        "shrine path lined with torii gates",
+        "rooftop pool overlooking the city",
+        "bakery storefront with bread display window",
+        "flower shop storefront with bouquets outside", "convenience store at night",
         "ramen shop with noren curtain", "izakaya with red lanterns",
-        "sushi restaurant counter", "kissaten retro coffee shop",
-        "ice cream parlor", "patisserie with cake display",
-        "matcha tea house", "street food stall with steam",
+        "kissaten retro coffee shop",
+        "street food stall with steam",
         "fish market stall with ice", "fruit stand with colorful produce",
-        "pharmacy storefront", "laundromat with washing machines",
-        "retro arcade with glowing machines", "karaoke room with neon lights",
+        "pharmacy storefront",
         "stationery shop with notebooks", "toy store window display",
         "barbershop with striped pole", "tailor shop with fabric rolls",
-        "dusty western town with wooden buildings", "saloon interior with wooden bar",
+        "dusty western town with wooden buildings",
         "western street with swinging doors", "abandoned mining town in the desert",
         "porch of a wooden house with a rocking chair", "general store in a western town",
         "wooden boardwalk with hitching posts", "desert town at high noon",
@@ -405,12 +454,12 @@ SCENE_POOLS = {
     ],
 }
 
-# 天气池（每次随机，独立于场景）
+# 天气池（已移除与负面词 hazy 直接冲突的 "hazy"）
 WEATHER_POOL = [
     "clear sky", "sunny day", "partly cloudy", "overcast sky", "cloudy sky",
     "light rain", "rainy day", "heavy rain", "thunderstorm", "drizzle",
     "snowy day", "light snow", "snowfall", "foggy", "misty morning",
-    "hazy", "windy", "stormy", "after rain", "wet ground reflections",
+    "windy", "stormy", "after rain", "wet ground reflections",
 ]
 
 # 时间池（独立随机）
@@ -420,23 +469,117 @@ TIME_POOL = [
     "evening", "night", "late night", "midnight", "dawn", "daytime",
 ]
 
-# 夜间强化词（当时间词是夜晚时追加，压暗画面）
-NIGHT_WORDS = ('night', 'midnight', 'evening', 'dusk', 'twilight', 'blue hour')
+# 夜间时间词（压暗并追加排亮负面词）
+NIGHT_WORDS = ('night', 'midnight', 'evening')
+TWILIGHT_WORDS = ('dusk', 'twilight', 'blue hour')
+GOLDEN_WORDS = ('golden hour', 'sunset', 'dawn', 'late afternoon')
+
+# 夜间时追加到负面的排亮词
+NIGHT_NEG = (
+    "bright day, daylight, sunlight, sunlit, overexposed, washed out, "
+    "high key lighting, bright background"
+)
+
+# 兼容旧别名（不含 even illumination）
 NIGHT_BOOST = (
     "dark night, night sky, moonlight, low key lighting, dim ambient light, "
     "dark shadows, deep darkness, night atmosphere"
 )
-# 夜间时追加到负面的排亮词
-NIGHT_NEG = "bright day, daylight, sunlight, sunlit, overexposed, washed out, high key lighting, bright background"
-# 白天强化词（与夜间互斥）
 DAY_WORDS = ('morning', 'noon', 'afternoon', 'daytime', 'golden hour', 'sunset', 'dawn')
-DAY_BOOST = "daylight, soft sunlight, even illumination"
+DAY_BOOST = "daylight, directional sunlight, clear form shadows"
 
-# 已经足够亮的场景/天气：再叠白天强化词会过曝发白（雪地、月面、云海、沙漠等）
+# 动态光影模板池（替代写死的 upper left 和冲突的 even illumination）
+INDOOR_NIGHT_LIGHTS = [
+    "warm interior lamp lighting, soft directional shadows, cozy low-key contrast, subtle window night reflection",
+    "overhead soft room glow, gentle form shadows on skin and fabric, deep corner shadows, calm indoor night lighting",
+    "warm desk lamp key light, rich chiaroscuro contrast, cool faint night light from window, cozy ambient bounce",
+]
+INDOOR_DAY_LIGHTS = [
+    "natural daylight streaming through windows, crisp diagonal side lighting, cool ambient bounce light, clear form shadows",
+    "bright window side-lighting, soft rim light along hair edges, delicate indoor bounce light, clean shadow edges",
+    "warm diagonal sunbeams entering room, distinct light and shadow shapes on floor, crisp fabric fold shading",
+]
+OUTDOOR_NIGHT_LIGHTS = [
+    "crisp silver moonlight, deep night shadows, subtle rim light on hair, cool dark ambient atmosphere",
+    "warm streetlamp key light contrasting cool night shadows, glowing ambient reflections, low-key night atmosphere",
+    "soft moonlight paired with distant glowing city lights, clear shadow silhouettes, rich night color depth",
+]
+OUTDOOR_DAY_LIGHTS = [
+    "strong directional sunlight from the upper left, crisp cast shadows, bright rim light on hair edges, clear sky bounce light",
+    "bright diagonal side sunlight, sharp shadow edge on skin, gentle luminous bounce fill, clean daylight contrast",
+    "crisp backlit sunlight creating glowing hair rim light, cool sky fill light on shaded planes, lively natural contrast",
+]
+
+# 已经足够亮的场景/天气：避免强过曝
 BRIGHT_SCENE_HINTS = (
     'snow', 'ice', 'icy', 'glacier', 'frozen', 'desert', 'dune', 'beach', 'sand',
     'cloud', 'moon surface', 'salt flat', 'salt lake', 'wheat field', 'flower field',
     'sunflower', 'lavender',
+)
+
+# 场景分类关键词
+_SPACE_HINTS = (
+    'space station', 'outer space', 'spaceship', 'deep space', 'nebula', 'galaxy',
+    'moon surface', 'moon base', 'mars colony', 'asteroid', 'zero gravity',
+    'orbital', 'dyson sphere', 'satellite orbit', 'cosmic void', 'binary stars',
+    'space elevator', 'generation ship', 'alien planet', 'meteor impact',
+    'cryo sleep', 'lunar barren',
+)
+_UNDERWATER_HINTS = (
+    'underwater', 'coral reef', 'ocean floor', 'kelp forest', 'sunken ruins',
+    'sunken temple', 'shipwreck on the ocean',
+)
+_OUTDOOR_OVERRIDE_HINTS = (
+    'rooftop', 'balcony', 'outdoor', 'street', 'alley', 'square', 'plaza',
+    'park ', 'park,', 'pier', 'bridge', 'platform', 'playground', 'storefront',
+    'market', 'stall', 'front yard', 'porch', 'courtyard', 'harbor', 'marina',
+    'canal', 'promenade', 'road', 'path', 'trail', 'field', 'beach', 'seashore',
+    'cliff', 'lake', 'river', 'mountain', 'forest', 'meadow', 'canyon', 'desert',
+    'prairie', 'grassland', 'badlands', 'wasteland', 'marsh', 'swamp', 'tundra',
+    'waterfall', 'gorge', 'volcano ', 'volcanic ', 'glacier', 'skyline',
+    'cityscape', 'viewpoint', 'overpass', 'highway', 'crosswalk', 'entrance',
+    'boardwalk', 'island', 'coast', 'valley', 'hill', 'grove', 'geyser',
+    'great wall', 'wind-swept', 'fishing boat', 'sailboat', 'ferry boat',
+    'small boat', 'rowboat', 'camp', 'cattle ranch', 'wooden fences',
+    'town', 'village', 'stadium seating', 'amusement park', 'vending machines',
+    'parked bicycles', 'shop fronts', 'shops across', 'fence running',
+    'shop windows lined', 'garden with', 'bonsai',
+)
+_INDOOR_HINTS = (
+    'interior', 'room', 'classroom', 'hallway', 'corridor', 'subway', 'train ',
+    'cafe', 'library', 'museum', 'hospital', 'office', 'kitchen', 'bathroom',
+    'attic', 'basement', 'studio', 'theater', 'mall', 'lobby', 'cabin',
+    'cockpit', 'chamber', 'tavern', 'cave', 'cavern', 'tomb', 'temple hall',
+    'temple interior', 'palace interior', 'dome interior', 'laundromat',
+    'arcade', 'karaoke', 'gymnasium', 'swimming pool', 'gym ', 'cubicle',
+    'lab', 'laboratory', 'workshop', 'greenhouse', 'aquarium', 'closet',
+    'lecture hall', 'lounge', 'chapel', 'church', 'courtroom', 'public bath',
+    'sauna', 'club', 'factory floor', 'atrium', 'server room', 'castle hall',
+    'witch hut', 'parlor', 'patisserie', 'tea house', 'bakery with bread',
+    'ramen shop', 'sushi restaurant', 'bookstore', 'department store',
+    'convenience store aisle', 'planetarium', 'reading room', 'tennis court',
+    'booth', 'police station', 'underwater research facility',
+    'underground megacity', 'underground civilization', 'arcology',
+    'abandoned cyberpunk factory', 'subway station', 'train station',
+    'airport terminal', 'bus interior', 'taxi interior', 'saloon',
+    'bar ', 'bar,', 'shop counter', 'restaurant counter', 'aisle',
+)
+_FIXED_NIGHT_HINTS = (
+    'at night', 'night sky', 'starry', 'milky way', 'meteor shower', 'aurora',
+    'full moon', 'fireflies', 'fireworks', 'lantern festival', 'campfire under',
+    'star trails', 'neon city at night', 'eclipse', 'shooting stars',
+    'cyberpunk',
+)
+_NEON_HINTS = (
+    'neon', 'cyberpunk', 'hologram', 'holographic', 'karaoke', 'retro arcade',
+)
+_SNOW_HINTS = (
+    'snow', 'snowy', 'snowstorm', 'frozen', 'glacier', 'ice palace',
+    'tundra', 'winter', 'aurora',
+)
+_ARID_HINTS = (
+    'desert', 'dune', 'dry cracked', 'badlands', 'dry riverbed', 'canyon',
+    'mesa', 'western town', 'mining town', 'arid', 'wasteland', 'sand',
 )
 
 # 手持/身边物品池（独立随机）
@@ -466,36 +609,41 @@ BLACKLIST = {
     'watermark', 'text', 'signature', 'highres', 'absurdres', 'lowres',
     'commentary', 'translated', 'bad_anatomy', 'bad_hands',
     'masterpiece', 'best_quality', 'high_quality', 'very_aesthetic',
-    # 只屏蔽「没有身体连接的手/肢体」，摸头等正常动作保留
+    # 无身体连接的肢体
     'disembodied_hand', 'disembodied_hands', 'disembodied_head',
     'floating_hand', 'floating_hands', 'detached_hand', 'detached_hands',
-    # 与单人角色卡语义冲突，或会引入多余主体/伪影的 tag
-    'kiss', 'kissing', 'muscular', 'afterimage',
     'disembodied_arm', 'extra_hand', 'hand_out_of_frame',
-    # 精灵耳/尖耳（避免角色变成精灵）
+    # 冲突/多余主体/异族
+    'kiss', 'kissing', 'muscular', 'afterimage',
     'pointy_ears', 'elf_ears', 'pointed_ears', 'elf', 'elven', 'half-elf',
-    'long_pointy_ears', 'ear_elf',
+    'long_pointy_ears', 'ear_elf', 'animal_ears', 'fake_animal_ears', 'fake_ears',
+    'tail', 'multiple_tails', 'fluffy_tail', 'fake_tail',
     'circle', 'original', 'no_humans', 'male_focus', 'old_man', 'elderly', 'child',
     'male', 'female', '1girl', 'solo', 'looking_at_viewer',
-    # 景别/视角类（由 SHOT_POOL / ANGLE_POOL 统一控制，避免冲突）
+    # 景别/视角/视线（由 SHOT_POOL / ANGLE_POOL / GAZE_POOL 统一控制）
     'full_body', 'upper_body', 'cowboy_shot', 'close-up', 'closeup', 'portrait',
     'wide_shot', 'medium_shot', 'full-body',
     'from_side', 'from_behind', 'from_above', 'from_below', 'from_outside',
     'three-quarter_view', 'profile', 'dutch_angle', 'over_the_shoulder',
     'looking_back', 'looking_away', 'looking_to_the_side', 'looking_up', 'looking_down',
+    'looking_at_another', 'facing_viewer', 'facing_away', 'eye_contact',
 }
 
-# 镜头/视角池（每次强制随机抽一个，保证角度多样）
+# 镜头/视角池
 ANGLE_POOL = [
     "from side", "from behind", "from above", "from below",
     "three-quarter view", "profile", "dutch angle", "over the shoulder",
     "from outside", "high angle", "low angle",
 ]
 
-# 景别池
+# 景别池（平衡日常构图，不再隐式混入 poster）
 SHOT_POOL = [
     "full body", "cowboy shot", "upper body", "close-up",
     "wide shot", "medium shot", "portrait",
+]
+RANDOM_FRAMING_POOL = [
+    "cowboy shot", "medium shot", "upper body", "full body",
+    "portrait", "wide environmental shot", "cowboy shot", "medium shot",
 ]
 
 # 视线池（含不看向镜头）
@@ -504,43 +652,43 @@ GAZE_POOL = [
     "looking back", "closed eyes", "looking up", "looking down",
     "eye contact",
 ]
+BEHIND_GAZE_POOL = ["looking back", "looking away", "looking to the side"]
 
-# 构图池
+# 构图池（已移除易毁几何/透视的 dutch angle composition、flat lay composition）
 COMPOSITION_POOL = [
     "rule of thirds", "centered composition", "symmetric composition",
     "diagonal composition", "leading lines", "framed composition",
     "negative space", "golden ratio composition", "low horizon line",
     "high horizon line", "foreground elements", "depth layers",
     "triangle composition", "s-curve composition", "radial composition",
-    "layered composition", "off-center subject", "dutch angle composition",
+    "layered composition", "off-center subject",
     "tight framing", "loose framing", "silhouette composition",
     "backlit composition", "reflection composition", "framed by arches",
     "shot from a doorway", "through-window composition", "corner composition",
     "balance composition", "asymmetrical composition", "vanishing point",
-    # 正面 / 平视 / 平铺（摄影感）
+    # 正面 / 平视 / 街拍
     "straight-on view", "frontal view", "flat frontal composition",
     "seen from across the street", "parallel to the facade",
     "side-on view", "eye-level street view", "head-on shot",
-    "flat lay composition", "linear composition", "horizontal composition",
+    "linear composition", "horizontal composition",
     "film photography composition", "documentary style framing",
     "symmetrical facade view", "candid street photography",
 ]
 
-# 镜头/光学池
+# 干净光学镜头池（已移除 fisheye / tilt-shift / chromatic aberration / vignetting / lens flare，并避免 85mm portrait 误导全身景别）
 LENS_POOL = [
-    "telephoto lens", "wide angle lens", "fisheye lens",
-    "macro shot", "tilt-shift", "anamorphic lens",
-    "shallow depth of field", "deep focus",
-    "bokeh", "lens flare", "vignetting", "chromatic aberration",
+    "35mm lens", "50mm lens", "85mm lens",
+    "shallow depth of field", "deep focus", "soft bokeh",
+    "natural depth of field",
 ]
 
-# 相机距离池
+# 保留常量向后兼容（不再随机注入正面，避免与景别冲突）
 DISTANCE_POOL = [
     "close distance", "medium distance", "distant shot",
     "far shot", "intimate framing",
 ]
 
-# 构图模式池
+# 构图模式池（poster 已移除与负面 border/frame 直接冲突的 subtle border frame）
 COMPOSITION_MODES = {
     'portrait': ['upper body', 'close-up', 'portrait', 'cowboy shot', 'face focus'],
     'scenery': [
@@ -551,13 +699,67 @@ COMPOSITION_MODES = {
     'poster': [
         'graphic poster-like composition, large negative space, bold centered subject',
         'dramatic key visual framing, strong contrast, clean expansive background',
-        'art print layout, bold composition, minimal elements, subtle border frame',
+        'art print layout, bold composition, minimal elements',
     ],
 }
 
+# 预编译冲突过滤正则（词边界精确匹配，减少对无害背景物的误伤）
+_NON_CAT_ANATOMY_RE = re.compile(
+    r'(?:^|_)(?:'
+    r'horns?|antlers?|wings?|halo|fins?|gills?|scales?|mermaid|centaur|slime|'
+    r'zombie|skeleton|cyborg|android|mecha|robot|demon|angel|fairy|vampire|'
+    r'ghost|monster|alien|tentacles?|fangs?|'
+    r'extra_eyes?|third_eye|sclera|empty_eyes?|blank_eyes?|symbol-shaped_pupils|'
+    r'slit_pupils|mismatched_sclera|glowing_eye|'
+    r'mole|freckles|scars?|tattoo|blood|wound|injury|bandage|bandaid|bruise'
+    r')(?:$|_)'
+)
+_HAIRSTYLE_RE = re.compile(
+    r'(?:^|_)(?:'
+    r'twintails?|twin_braids?|ponytails?|braids?|braided_bun|hair_bun|'
+    r'double_bun|single_bun|bob_cut|hime_cut|drill_hair|ringlets|ahoge|'
+    r'hair_over_eye|hair_over_one_eye|covered_eyes|short_hair|very_short_hair|'
+    r'buzz_cut|pixie_cut|bowl_cut|crew_cut|afro|dreadlocks?|bald|'
+    r'asymmetrical_hair|messy_hair|spiky_hair|curly_hair|wavy_hair|'
+    r'sidelocks|side_locks|blunt_bangs|straight_hair|flipped_hair|'
+    r'hair_flip|hair_intakes?|hair_flaps|hair_behind_ear|bun_cover'
+    r')(?:$|_)'
+)
+_EYE_OCCLUDER_RE = re.compile(
+    r'(?:^|_)(?:blindfold|eyepatch|sunglasses|opaque_glasses|goggles_over_eyes|shaded_face)(?:$|_)'
+)
+_ECCHI_SENSITIVE_RE = re.compile(
+    r'(?:upskirt|panties|panty|bra_|_bra$|^bra$|bikini|swimsuit|lingerie|'
+    r'underwear|cleavage|cameltoe|naked|nude|nipple|see-through|undressing|'
+    r'clothes_lift|skirt_lift|shirt_lift|dress_lift|sweater_lift|'
+    r'_aside$|_pull$|_slip$|^untied_|_untied_|torn_clothes|torn_pantyhose|'
+    r'torn_bodysuit|wardrobe_malfunction|playboy_bunny|bunnysuit|'
+    r'bodystocking|leotard_pull|bondage|bdsm|restraints|handcuffs|'
+    r'rape|gore|corruption|pregnant|pregnancy|obese|gigantic_breasts|'
+    r'huge_breasts|muscular|(?:^|_)abs(?:$|_)|wet_clothes|strap_slip)'
+)
+_META_LEAK_RE = re.compile(
+    r'(?:^|_)(?:'
+    r'looking_at_another|crowd|audience|background_characters|holding_hands|'
+    r'hug|hugging|kiss|kissing|carrying|piggyback|couple|talking|fighting|'
+    r'virtual_youtuber|crossover|pokemon|blurry|motion_lines|outline|'
+    r'chromatic_aberration|vignetting|lens_flare|backlighting|dappled_sunlight|'
+    r'sunlight|moonlight|sunbeam|shadow|silhouette|monochrome|greyscale|sepia|'
+    r'white_border|border|frame|speech_bubble|text|outdoors|indoors|'
+    r'night|day|sunset|sunrise|rain|rainy|snow|snowing|snowflakes|fog|'
+    r'sky|blue_sky|cloudy_sky|night_sky|starry_sky|dark_room|dark_clouds|'
+    r'cafe|bedroom|classroom|beach|ocean|forest|city'
+    r')(?:$|_)'
+)
+_SKIN_CONFLICT_TAGS = {
+    'colored_skin', 'dark_skin', 'pale_skin', 'tan', 'tanned_skin', 'sunburn',
+    'dark-skinned', 'blue_skin', 'green_skin', 'grey_skin', 'red_skin',
+    'purple_skin', 'orange_skin', 'pink_skin',
+}
 
 _lines_cache = None
 _cat_cache = None
+_env_cache = None
 
 
 def _load_lines():
@@ -582,11 +784,8 @@ def _load_cats():
     return _cat_cache
 
 
-_env_cache = None
-
-
 def _load_env_tags():
-    """从 CSV 的 physical_locations 分类加载全部环境词"""
+    """保留函数供外部兼容调用（主流程已停用随机拼 env_extra）。"""
     global _env_cache
     if _env_cache is None:
         tags = []
@@ -606,19 +805,185 @@ def _load_env_tags():
 
 
 def _conflict(t):
-    """与固定角色冲突的 tag：发色/瞳色/肤色/角色名格式。"""
+    """过滤与固定猫娘角色、构图、画风或安全规范冲突的 Danbooru tag。"""
     if re.search(r'_hair$', t) or re.search(r'_eyes$', t):
         return True
     if re.search(r'\([^)]*\)$', t):
         return True
     if t.endswith('_background') or t in ('background', 'simple_background', 'no_background'):
         return True
-    # 主题色 tag（如 blue_theme）会绕过 tone_mode 随机改整体配色，与色调参数冲突
     if t.endswith('_theme'):
         return True
-    if t in ('colored_skin', 'dark_skin', 'pale_skin', 'tan', 'tanned_skin'):
+    if t in _SKIN_CONFLICT_TAGS:
+        return True
+    # 拦截除 cat_ears / animal_ear_fluff 外的耳朵 tag
+    if re.search(r'(?:^|_)ears$', t) and t not in ('cat_ears',):
+        return True
+    # 拦截除 cat_tail 外的尾巴 tag
+    if re.search(r'(?:^|_)tails?$', t) and t != 'cat_tail':
+        return True
+    # 拦截非猫耳猫尾的异族器官、发型覆盖、遮眼物、擦边与元标签泄漏
+    if _NON_CAT_ANATOMY_RE.search(t):
+        return True
+    if _HAIRSTYLE_RE.search(t):
+        return True
+    if _EYE_OCCLUDER_RE.search(t):
+        return True
+    if _ECCHI_SENSITIVE_RE.search(t):
+        return True
+    if _META_LEAK_RE.search(t):
         return True
     return False
+
+
+def _dedup_tags(tags):
+    """移除同批重复词，以及已被更具体 *_<word> 覆盖的裸泛词。"""
+    seen = set()
+    uniq = []
+    for t in tags:
+        if t not in seen:
+            seen.add(t)
+            uniq.append(t)
+
+    result = []
+    for t in uniq:
+        if t in GENERIC_PARENT_TAGS:
+            suffix = '_' + t
+            if any(other != t and other.endswith(suffix) for other in uniq):
+                continue
+        result.append(t)
+    return result
+
+
+def _pick_balanced_tags(cand, cats, n, rng):
+    """按配额优先保留同图成套穿搭，再补充表情/动作与小道具。"""
+    if len(cand) <= n:
+        return list(cand)
+
+    clothes = [t for t in cand if cats.get(t) in CLOTHES_CATS]
+    expr_pose = [t for t in cand if cats.get(t) in EXPR_POSE_CATS]
+    props_other = [t for t in cand if t not in clothes and t not in expr_pose]
+
+    rng.shuffle(clothes)
+    rng.shuffle(expr_pose)
+    rng.shuffle(props_other)
+
+    # 穿搭核心约占 60%
+    clothes_quota = min(len(clothes), max(1, int(round(n * 0.6)))) if clothes else 0
+    picked = clothes[:clothes_quota]
+    rem_clothes = clothes[clothes_quota:]
+
+    # 表情/动作 1~2 个
+    expr_quota = min(len(expr_pose), 2 if n >= 5 else 1) if expr_pose else 0
+    picked.extend(expr_pose[:expr_quota])
+    rem_expr = expr_pose[expr_quota:]
+
+    # 剩余名额先补道具，再回填同套穿搭与表情
+    remaining = n - len(picked)
+    if remaining > 0:
+        take = props_other[:remaining]
+        picked.extend(take)
+        remaining -= len(take)
+    if remaining > 0:
+        take = rem_clothes[:remaining]
+        picked.extend(take)
+        remaining -= len(take)
+    if remaining > 0:
+        take = rem_expr[:remaining]
+        picked.extend(take)
+
+    return picked[:n]
+
+
+def _classify_scene(scene_text):
+    """根据场景文本分类物理空间属性，避免室内下雪、太空下雨、深夜太阳反光。"""
+    s = (scene_text or '').lower()
+
+    is_space = any(k in s for k in _SPACE_HINTS)
+    is_underwater = any(k in s for k in _UNDERWATER_HINTS)
+    is_neon = any(k in s for k in _NEON_HINTS)
+    is_snow_scene = any(k in s for k in _SNOW_HINTS)
+    is_arid_scene = any(k in s for k in _ARID_HINTS)
+    is_bright_scene = any(k in s for k in BRIGHT_SCENE_HINTS)
+
+    # 判定室内/室外（带显式室外覆盖，防止街景/天台/店面外观被误判室内）
+    has_outdoor_override = any(k in s for k in _OUTDOOR_OVERRIDE_HINTS)
+    # 明确写了 interior / room / underground 等强室内词仍判为室内（除 rooftop/balcony 外）
+    strong_indoor = any(
+        k in s for k in (
+            'interior', 'classroom', 'hallway', 'corridor', 'subway train',
+            'train interior', 'bus interior', 'taxi interior', 'greenhouse',
+            'aquarium tunnel', 'planetarium', 'reading room', 'lobby',
+            'attic', 'basement', 'office room', 'cozy bedroom', 'kitchen',
+            'bathroom', 'laundromat', 'arcade', 'karaoke', 'saloon interior',
+            'temple hall', 'castle hall', 'underwater research facility',
+        )
+    )
+    if is_space or is_underwater:
+        is_indoor = False
+    elif strong_indoor and not any(k in s for k in ('rooftop', 'balcony', 'street')):
+        is_indoor = True
+    elif has_outdoor_override:
+        is_indoor = False
+    else:
+        is_indoor = any(k in s for k in _INDOOR_HINTS)
+
+    is_fixed_night = any(k in s for k in _FIXED_NIGHT_HINTS)
+    is_fixed_time = any(
+        k in s for k in (
+            'at sunset', 'golden hour', 'at dusk', 'at dawn', 'at noon',
+            'at high noon', 'red sky',
+        )
+    )
+
+    return {
+        'is_space': is_space,
+        'is_underwater': is_underwater,
+        'is_indoor': is_indoor,
+        'is_fixed_night': is_fixed_night,
+        'is_fixed_time': is_fixed_time,
+        'is_neon': is_neon,
+        'is_snow_scene': is_snow_scene,
+        'is_arid_scene': is_arid_scene,
+        'is_bright_scene': is_bright_scene,
+    }
+
+
+def _select_lighting(meta, time_kind, rng):
+    """按场景与昼夜动态生成无冲突光影词（不含 even illumination）。"""
+    if meta['is_space']:
+        return "cosmic starlight, glowing nebula rim light, crisp high-contrast space lighting"
+    if meta['is_underwater']:
+        return "underwater caustics, shimmering light rays from above, cool aquatic bounce light"
+    if meta['is_neon'] and (time_kind == 'night' or meta['is_fixed_night'] or meta['is_indoor']):
+        return "vibrant neon rim lighting, colorful glowing reflections, deep shadows, rich lighting contrast"
+    if meta['is_indoor']:
+        if time_kind == 'night':
+            return rng.choice(INDOOR_NIGHT_LIGHTS)
+        return rng.choice(INDOOR_DAY_LIGHTS)
+    # 室外
+    if time_kind == 'night':
+        return rng.choice(OUTDOOR_NIGHT_LIGHTS)
+    if time_kind == 'twilight':
+        return "twilight sky glow, cool blue-violet ambient light, warm glowing lights in the distance, subtle rim light"
+    if time_kind == 'golden':
+        return "warm golden directional sunlight, luminous amber rim light on hair, long soft shadows, rich atmospheric depth"
+    if meta['is_bright_scene']:
+        return "crisp natural sunlight, clear form shadows, balanced exposure, clean sky reflection"
+    return rng.choice(OUTDOOR_DAY_LIGHTS)
+
+
+def _infer_time_kind(time_str):
+    if not time_str:
+        return ''
+    t = time_str.lower()
+    if any(w in t for w in NIGHT_WORDS):
+        return 'night'
+    if any(w in t for w in TWILIGHT_WORDS):
+        return 'twilight'
+    if any(w in t for w in GOLDEN_WORDS):
+        return 'golden'
+    return 'day'
 
 
 class AnimaChouka:
@@ -628,8 +993,8 @@ class AnimaChouka:
             "required": {
                 "seed": ("INT", {"default": 0, "min": 0, "max": 0xFFFFFFFFFFFFFFFF}),
                 "artists": ("STRING", {"default": DEFAULT_ARTISTS}),
-                "min_tags": ("INT", {"default": 10, "min": 1, "max": 50}),
-                "max_tags": ("INT", {"default": 18, "min": 1, "max": 50}),
+                "min_tags": ("INT", {"default": 6, "min": 1, "max": 50}),
+                "max_tags": ("INT", {"default": 10, "min": 1, "max": 50}),
                 "whitelist_categories": ("BOOLEAN", {"default": True}),
                 "scene_mode": (["random", "modern", "scifi", "fantasy", "nature", "urban_outdoor", "none"], {"default": "random"}),
                 "composition_mode": (["random", "portrait", "scenery", "poster"], {"default": "random"}),
@@ -659,9 +1024,14 @@ class AnimaChouka:
         lines = _load_lines()
         cats = _load_cats()
 
-        # 最多尝试 30 行，直到凑够足够 tag
+        lo = max(1, min(min_tags, max_tags))
+        hi = max(lo, max_tags)
+        need = max(2, lo)
+
+        # 最多尝试 40 行，去重后再按穿搭优先配额挑选
         picked = []
-        for _ in range(30):
+        best_cand = []
+        for _ in range(40):
             row = rng.choice(lines)
             cand = []
             for p in [x.strip() for x in row.split(',')]:
@@ -674,40 +1044,55 @@ class AnimaChouka:
                     if cat is None or cat not in ALLOWED_CATS:
                         continue
                 cand.append(p)
-            if len(cand) >= max(3, min_tags):
-                lo = max(1, min(min_tags, max_tags))
-                hi = max(lo, max_tags)
+            cand = _dedup_tags(cand)
+            if len(cand) >= need:
                 n = rng.randint(lo, min(hi, len(cand)))
-                picked = rng.sample(cand, n)
+                picked = _pick_balanced_tags(cand, cats, n, rng)
                 break
-            if len(cand) > len(picked):
-                picked = cand
+            if len(cand) > len(best_cand):
+                best_cand = cand
+        if not picked and best_cand:
+            n = min(hi, len(best_cand))
+            picked = _pick_balanced_tags(best_cand, cats, n, rng)
 
         artist = rng.choice([a.strip() for a in artists.split('|') if a.strip()]) if artists else ''
 
-        # 构图模式
+        # 1. 构图 / 景别（random 改用日常构图池，不再隐式掺入 poster）
         if composition_mode in COMPOSITION_MODES:
             comp = rng.choice(COMPOSITION_MODES[composition_mode])
         elif composition_mode == 'random':
-            # scenery 会把角色压成远景小点，与角色卡诉求冲突，随机时不再抽
-            comp = rng.choice(COMPOSITION_MODES[rng.choice(['portrait', 'poster'])])
+            comp = rng.choice(RANDOM_FRAMING_POOL)
         else:
             comp = rng.choice(SHOT_POOL)
 
-        angle = rng.choice(ANGLE_POOL)
-        gaze = rng.choice(GAZE_POOL)
+        # 2. 机位角度（face focus 避免从背后拍）
+        angle_choices = [a for a in ANGLE_POOL if not (comp == 'face focus' and a == 'from behind')]
+        angle = rng.choice(angle_choices)
 
-        # 构图 / 镜头 / 距离（构图必带，镜头和距离大概率）
+        # 3. 视线（与 closed_eyes / from behind 互斥）
+        if 'closed_eyes' in picked:
+            gaze = ''
+        elif angle == 'from behind':
+            gaze = rng.choice(BEHIND_GAZE_POOL)
+        else:
+            gaze = rng.choice(GAZE_POOL)
+
+        # 4. 构图词（过滤与当前角度矛盾的构图词）
+        comp_choices = list(COMPOSITION_POOL)
+        if angle in ('from side', 'profile', 'from behind', 'dutch angle', 'over the shoulder'):
+            blocked = ('straight-on', 'frontal', 'head-on', 'symmetric', 'parallel to the facade')
+            comp_choices = [c for c in comp_choices if not any(b in c for b in blocked)]
+        if angle in ('from above', 'high angle', 'from below', 'low angle'):
+            blocked = ('eye-level', 'straight-on', 'flat frontal')
+            comp_choices = [c for c in comp_choices if not any(b in c for b in blocked)]
         composition_extra = ''
-        if rng.random() < 0.95:
-            composition_extra = rng.choice(COMPOSITION_POOL)
-        lens = ''
-        if rng.random() < 0.70:
-            lens = rng.choice(LENS_POOL)
-        distance = ''
-        if rng.random() < 0.55:
-            distance = rng.choice(DISTANCE_POOL)
+        if comp_choices and rng.random() < 0.85:
+            composition_extra = rng.choice(comp_choices)
 
+        # 5. 干净镜头光学词（50% 概率，已停用易冲突的 DISTANCE_POOL）
+        lens = rng.choice(LENS_POOL) if rng.random() < 0.50 else ''
+
+        # 画布比例
         if composition_mode == 'scenery':
             width, height = rng.choice([(1344, 768), (1216, 832), (1536, 640), (1344, 832)])
         elif composition_mode == 'poster':
@@ -715,7 +1100,7 @@ class AnimaChouka:
         else:
             width, height = rng.choice(SIZE_POOL)
 
-        # 场景模式
+        # 6. 场景选择（已停用会污染场景和昼夜的 env_extra 随机拼接）
         scene = ''
         if scene_mode == 'random':
             mode = rng.choice(['modern', 'scifi', 'fantasy', 'nature', 'urban_outdoor'])
@@ -723,52 +1108,124 @@ class AnimaChouka:
         elif scene_mode in SCENE_POOLS:
             scene = rng.choice(SCENE_POOLS[scene_mode])
 
-        # 额外环境词（从 CSV 的 596 条 physical_locations 里随机）
-        env_extra = ''
-        env_pool = _load_env_tags()
-        if env_pool and rng.random() < 0.55:
-            env_extra = rng.choice(env_pool)
+        meta = _classify_scene(scene)
+        s_low = scene.lower()
 
-        # 天气（独立随机，75% 概率）
-        weather = ''
-        if rng.random() < 0.75:
-            weather = rng.choice(WEATHER_POOL)
-
-        # 时间（独立随机，85% 概率）
+        # 7. 场景感知时间
         time_of_day = ''
-        time_boost = ''
-        if rng.random() < 0.85:
+        time_kind = ''
+        if meta['is_space'] or meta['is_underwater']:
+            time_of_day = ''
+            time_kind = ''
+        elif meta['is_fixed_night']:
+            time_kind = 'night'
+            if not any(w in s_low for w in ('night', 'midnight', 'starry', 'moon')):
+                time_of_day = rng.choice(['night', 'late night', 'midnight'])
+        elif meta['is_fixed_time']:
+            if any(w in s_low for w in ('at sunset', 'golden hour', 'at dawn', 'red sky')):
+                time_kind = 'golden'
+            elif 'at dusk' in s_low:
+                time_kind = 'twilight'
+            else:
+                time_kind = 'day'
+        elif rng.random() < 0.85:
             time_of_day = rng.choice(TIME_POOL)
-            # 夜间/白天强化
-            if any(w in time_of_day for w in NIGHT_WORDS):
-                time_boost = NIGHT_BOOST
-            elif any(w in time_of_day for w in DAY_WORDS):
-                _bright = ' '.join([scene or '', env_extra or '', weather or '', ' '.join(picked)]).replace('_', ' ').lower()
-                if not any(h in _bright for h in BRIGHT_SCENE_HINTS):
-                    time_boost = DAY_BOOST
+            time_kind = _infer_time_kind(time_of_day)
 
-        # 手持物品（独立随机，默认 25% 概率，可用 item_chance 调）
+        # 8. 场景感知天气（室内、太空、水下绝不添加室外天气）
+        weather = ''
+        if scene and not (meta['is_space'] or meta['is_underwater'] or meta['is_indoor']):
+            if rng.random() < 0.65:
+                if meta['is_snow_scene']:
+                    w_pool = [
+                        'clear sky', 'partly cloudy', 'overcast sky',
+                        'light snow', 'snowfall', 'snowy day', 'windy', 'foggy',
+                    ]
+                elif any(k in s_low for k in ('starry', 'milky way', 'meteor shower', 'star trails', 'clear sky')):
+                    w_pool = ['clear sky', 'partly cloudy', 'windy']
+                else:
+                    w_pool = list(WEATHER_POOL)
+                    if time_kind in ('night', 'twilight'):
+                        w_pool = [w for w in w_pool if w not in ('sunny day', 'misty morning')]
+                    if time_of_day not in ('', 'morning', 'early morning', 'dawn'):
+                        w_pool = [w for w in w_pool if w != 'misty morning']
+                    if meta['is_arid_scene']:
+                        drop = {
+                            'snowy day', 'light snow', 'snowfall', 'heavy rain',
+                            'rainy day', 'wet ground reflections', 'drizzle',
+                        }
+                        w_pool = [w for w in w_pool if w not in drop]
+                if w_pool:
+                    weather = rng.choice(w_pool)
+
+        # 9. 动态光影（彻底告别 even illumination 冲突）
+        lighting_boost = _select_lighting(meta, time_kind, rng) if scene else ''
+
+        # 10. 手持物品（picked 已含 holding 动作时跳过）
         item = ''
-        if rng.random() < item_chance:
+        has_holding = any('holding' in t.replace('_', ' ').lower() for t in picked)
+        if not has_holding and rng.random() < item_chance:
             item = rng.choice(ITEM_POOL)
 
-        # 姿势：优先用抽到的，否则按 pose_mode 补一个
-        POSE_WORDS = ('standing', 'sitting', 'kneeling', 'lying', 'crouching',
-                      'squatting', 'seiza', 'wariza', 'indian style', 'jumping',
-                      'running', 'walking', 'falling', 'dancing', 'sprawled',
-                      'leaning', 'on back', 'on stomach', 'all fours', 'on one knee',
-                      'crossed legs', 'hugging own legs', 'stretching')
-        picked_pose = next((t.replace('_', ' ') for t in picked
-                            if any(p in t.replace('_', ' ').lower() for p in POSE_WORDS)), None)
+        # 11. 姿势（优先保留 picked 中的姿势；近景/半身景别只补兼容姿势）
+        POSE_WORDS = (
+            'standing', 'sitting', 'kneeling', 'lying', 'crouching',
+            'squatting', 'seiza', 'wariza', 'indian style', 'jumping',
+            'running', 'walking', 'falling', 'dancing', 'sprawled',
+            'leaning', 'on back', 'on stomach', 'all fours', 'on one knee',
+            'crossed legs', 'hugging own legs', 'stretching',
+        )
+        picked_pose = next(
+            (t.replace('_', ' ') for t in picked
+             if any(p in t.replace('_', ' ').lower() for p in POSE_WORDS)),
+            None,
+        )
         if picked_pose:
-            pose_tag = None  # 已有姿势，不重复加
+            pose_tag = None
+        elif comp in CLOSE_FRAMINGS:
+            if pose_mode in POSE_MODES:
+                compat = [p for p in POSE_MODES[pose_mode] if p in CLOSE_COMPAT_POSES]
+                if not meta['is_indoor']:
+                    compat = [p for p in compat if p not in ('sitting on windowsill', 'sitting on bed', 'lying on bed')]
+                pose_tag = rng.choice(compat) if compat else rng.choice([p for p in CLOSE_COMPAT_POSES if meta['is_indoor'] or p not in ('sitting on windowsill', 'sitting on bed')])
+            else:
+                base_c = [p for p in CLOSE_COMPAT_POSES if meta['is_indoor'] or p not in ('sitting on windowsill', 'sitting on bed')]
+                pose_tag = rng.choice(base_c)
         elif pose_mode in POSE_MODES:
-            pose_tag = rng.choice(POSE_MODES[pose_mode])
+            p_choices = [p for p in POSE_MODES[pose_mode] if meta['is_indoor'] or p not in ('sitting on windowsill', 'sitting on bed', 'lying on bed')]
+            pose_tag = rng.choice(p_choices)
         elif pose_mode == 'random':
-            pose_tag = rng.choice(POSE_MODES[rng.choice(['standing', 'sitting', 'lying', 'dynamic'])])
+            m = rng.choice(['standing', 'sitting', 'lying', 'dynamic'])
+            p_choices = [p for p in POSE_MODES[m] if meta['is_indoor'] or p not in ('sitting on windowsill', 'sitting on bed', 'lying on bed')]
+            pose_tag = rng.choice(p_choices)
         else:
             pose_tag = None
 
+        # 画风文本
+        if style_mode in STYLE_POOLS:
+            style_text = STYLE_POOLS[style_mode]
+        elif style_mode == 'random_multi':
+            style_text = STYLE_POOLS[rng.choice(MULTI_TONE_VARIANTS)]
+        elif style_mode == 'random':
+            style_text = STYLE_POOLS[rng.choice(OTHER_STYLES)]
+        elif style_mode == 'none':
+            style_text = ''
+        else:
+            style_text = style.strip()
+
+        # 手动选 poster 模式时移除与之矛盾的 "scene fills the frame" 描述
+        if composition_mode == 'poster' and style_text:
+            style_text = style_text.replace("detailed environmental background, scene fills the frame, ", "")
+            style_text = style_text.replace("detailed environmental background, scene fills the frame", "")
+            style_text = style_text.strip(', ').strip()
+
+        # 色调：独立于画风
+        if tone_mode == 'random':
+            tone_text = TONE_POOLS[rng.choice(TONE_VARIANTS)]
+        else:
+            tone_text = TONE_POOLS.get(tone_mode, '')
+
+        # 组装正面提示词
         parts = []
         if artist:
             parts.append(artist)
@@ -777,68 +1234,48 @@ class AnimaChouka:
             parts.append(', '.join(t.replace('_', ' ') for t in picked))
         if scene:
             parts.append(scene)
-        if env_extra:
-            parts.append(env_extra)
         if time_of_day:
             parts.append(time_of_day)
-        if time_boost:
-            parts.append(time_boost)
+        if lighting_boost:
+            parts.append(lighting_boost)
         if weather:
             parts.append(weather)
         if item:
             parts.append(item)
         if pose_tag:
             parts.append(pose_tag)
-        parts.append(f'{comp}, {angle}, {gaze}')
+
+        framing_parts = [comp, angle]
+        if gaze:
+            framing_parts.append(gaze)
+        parts.append(', '.join(framing_parts))
         if composition_extra:
             parts.append(composition_extra)
         if lens:
             parts.append(lens)
-        if distance:
-            parts.append(distance)
         parts.append(QUALITY_WORDS)
-        # 画风：custom 用传入的，其他从池里选
-        if style_mode in STYLE_POOLS:
-            style_text = STYLE_POOLS[style_mode]
-        elif style_mode == 'random_multi':
-            # 只在三个色调变体里随机
-            style_text = STYLE_POOLS[rng.choice(MULTI_TONE_VARIANTS)]
-        elif style_mode == 'random':
-            # 只在"其他风格池"里随机（三个 multi_tone 是手动选的，不参与随机）
-            style_text = STYLE_POOLS[rng.choice(OTHER_STYLES)]
-        elif style_mode == 'none':
-            style_text = ''
-        else:
-            style_text = style.strip()
         if style_text:
             parts.append(style_text)
-
-        # 色调：独立于画风
-        if tone_mode == 'random':
-            tone_text = TONE_POOLS[rng.choice(TONE_VARIANTS)]
-        else:
-            tone_text = TONE_POOLS.get(tone_mode, '')
         if tone_text:
             parts.append(tone_text)
 
         positive = ', '.join([p for p in parts if p])
 
-        # 只有抽到城市 / 高楼类场景时才追加建筑优化词
-        if building_boost:
-            _hay = ' '.join([scene or '', env_extra or '', ' '.join(picked)])
-            _hay = _hay.replace('_', ' ').lower()
-            if any(re.search(r'(?<![a-z])' + re.escape(h) + r'(?![a-z])', _hay)
-                   for h in BUILDING_HINTS):
-                positive = positive + ', ' + BUILDING_BOOST
+        # 建筑反光强化（仅室外城市/高楼触发，并按昼夜区分）
+        if building_boost and scene and not (meta['is_indoor'] or meta['is_space'] or meta['is_underwater']):
+            _hay = ' '.join([scene, ' '.join(picked)]).replace('_', ' ').lower()
+            if any(re.search(r'(?<![a-z])' + re.escape(h) + r'(?![a-z])', _hay) for h in BUILDING_HINTS):
+                if time_kind in ('night', 'twilight') or meta['is_neon']:
+                    positive = positive + ', ' + BUILDING_BOOST_NIGHT
+                else:
+                    positive = positive + ', ' + BUILDING_BOOST_DAY
 
-        # 夜间时给负面追加排亮词（白天不影响）
+        # 室外夜间追加排亮负面词
         neg_out = negative or DEFAULT_NEG
-        if time_boost == NIGHT_BOOST:
+        if time_kind == 'night' and not (meta['is_indoor'] or meta['is_space'] or meta['is_underwater']):
             neg_out = neg_out + ', ' + NIGHT_NEG
 
-        # 分辨率倍率：直接生成 2K，不走超分。
-        # 放大后统一按长边上限收口 —— SD1.5 在大画布上边缘注意力会退化，
-        # 长边超过约 2048 时两侧容易出现黑边。
+        # 分辨率倍率收口
         if size_scale and size_scale > 1.0:
             w = float(width) * size_scale
             h = float(height) * size_scale
@@ -849,11 +1286,28 @@ class AnimaChouka:
                 h *= k
             width = int(round(w / 8.0) * 8)
             height = int(round(h / 8.0) * 8)
+
         return (positive, neg_out, ', '.join(picked), width, height)
 
 
-NODE_CLASS_MAPPINGS = {"AnimaChouka": AnimaChouka}
-NODE_DISPLAY_NAME_MAPPINGS = {"AnimaChouka": "Anima 抽卡（角色固定）"}
+from .optical_lens import AnimaOpticalLens, AnimaSmartSubjectMask
+from .light_composite import AnimaLightComposite
+from .clean_plate import AnimaCleanPlatePrep
+
+NODE_CLASS_MAPPINGS = {
+    "AnimaChouka": AnimaChouka,
+    "AnimaOpticalLens": AnimaOpticalLens,
+    "AnimaSmartSubjectMask": AnimaSmartSubjectMask,
+    "AnimaLightComposite": AnimaLightComposite,
+    "AnimaCleanPlatePrep": AnimaCleanPlatePrep,
+}
+NODE_DISPLAY_NAME_MAPPINGS = {
+    "AnimaChouka": "Anima 抽卡（角色固定）",
+    "AnimaOpticalLens": "Anima 真实镜头光学与景深（焦平面）",
+    "AnimaSmartSubjectMask": "Anima 智能主体与发光物保护遮罩",
+    "AnimaLightComposite": "Anima 物理打光分离与光影融合合成",
+    "AnimaCleanPlatePrep": "Anima 防渗色干净底板与手持物保护",
+}
 
 WEB_DIRECTORY = "./web"
 __all__ = ["NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS", "WEB_DIRECTORY"]
